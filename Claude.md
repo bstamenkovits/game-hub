@@ -32,6 +32,13 @@ The human runs `npm install`. Do not run it.
 - `src/games/<id>/`: game screen components and hooks.
 - `src/test/setup.ts`: test setup.
 - `docs/`: documentation.
+- `.github/workflows/deploy.yml`: deploys to GitHub Pages on push to `main`.
+
+## Hosting
+
+- The site is at https://bstamenkovits.github.io/game-hub/. The base path is `/game-hub/`.
+- Never hard-code a root path such as `/icons/x.svg`. Prefix `import.meta.env.BASE_URL`.
+- Use `Link` from `react-router` for internal links. The router adds the base path.
 
 ## Definition of Done
 

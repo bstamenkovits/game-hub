@@ -12,7 +12,7 @@ if (rootElement === null) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App games={games} />
     </BrowserRouter>
   </StrictMode>,
