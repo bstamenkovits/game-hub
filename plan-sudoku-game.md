@@ -1,9 +1,11 @@
 # Plan: Sudoku game
 
 ## Goal
+
 Add a Sudoku game at `/games/sudoku`. Pure logic generates unique-solution puzzles at three levels and checks cells and the full board. The screen supports Edit and Draft input modes on a touch device, and saves progress to `localStorage`.
 
 ## Acceptance criteria
+
 1. The home page lists "Sudoku" with the icon `public/icons/sudoku.svg`. The link goes to `/games/sudoku`.
 2. With no save, `/games/sudoku` shows a level picker: Easy, Medium, Hard, and a "Back to games" link.
 3. Tapping a level shows a 9x9 board with exactly 40 / 32 / 26 givens (or the closest count above the target after 20 failed attempts). The puzzle has exactly one solution.
@@ -25,6 +27,7 @@ Add a Sudoku game at `/games/sudoku`. Pure logic generates unique-solution puzzl
 19. `npm run check` passes with zero lint warnings.
 
 ## Decisions
+
 - Puzzles have exactly one solution.
 - Levels: Easy 40, Medium 32, Hard 26 givens.
 - Generator: up to 20 attempts to reach the exact count; then use the attempt with the fewest givens above the target.
@@ -67,35 +70,39 @@ Add a Sudoku game at `/games/sudoku`. Pure logic generates unique-solution puzzl
 - One PR on branch `game/sudoku` (confirmed again after review suggested a 3-PR split).
 
 ## Out of scope
+
 Timer, undo/redo, mistake counter, hints, keyboard input, statistics, auto-removal of peer drafts, Web Worker generation.
 
 ## Implementation steps
+
 All files are new unless marked "existing".
 
-1. PRNG. `mulberry32` as a pure step: `nextRandom(state: number): { value: number; state: number }` with `value` in [0, 1). Helpers `randomInt` and `shuffle` that return the new RNG state. | files: `src/games/sudoku/logic/rng.ts`, `src/games/sudoku/logic/rng.test.ts` | verify: same seed gives same sequence; values in [0, 1); `shuffle` returns a permutation and does not mutate input.
-2. Board model. Types: `Digit = 1..9`, `Cell = 0 | Digit`, `Grid = readonly Cell[]` of length 81 (row-major). Helpers: `rowOf`, `colOf`, `boxOf`, `peersOf(index)`. | files: `src/games/sudoku/logic/board.ts`, `board.test.ts` | verify: each cell has 20 peers; box numbering 0-8 row-major.
+1. PRNG. `mulberry32` as a pure step: `getNextRandom(state: number): { value: number; state: number }` with `value` in [0, 1). Helpers `getRandomInt` and `shuffle` that return the new RNG state. | files: `src/games/sudoku/logic/rng.ts`, `src/games/sudoku/logic/rng.test.ts` | verify: same seed gives same sequence; values in [0, 1); `shuffle` returns a permutation and does not mutate input.
+2. Board model. Types: `Digit = 1..9`, `Cell = 0 | Digit`, `Grid = readonly Cell[]` of length 81 (row-major). Helpers: `getRowIdx(cellIdx)`, `getColIdx(cellIdx)`, `getBoxIdx(cellIdx)`, `getPeerIdxs(cellIdx)`. | files: `src/games/sudoku/logic/board.ts`, `board.test.ts` | verify: each cell has 20 peers; box numbering 0-8 row-major.
 3. Solver. `countSolutions(grid, limit)` backtracking, stops at `limit`. Use candidate bitmasks per row, column and box, and pick the empty cell with the fewest candidates (MRV) at each step. | files: `logic/solver.ts`, `solver.test.ts` | verify: known unique puzzle returns 1; a grid with 2 solutions returns 2; invalid grid returns 0.
 4. Generator. `generatePuzzle(level, rngState): { givens, solution, rngState }`. Fill a full solution by randomized backtracking. Remove cells in shuffled order, keep removal only if `countSolutions(..., 2) === 1`. Stop at the target count. Retry up to 20 times; else return the attempt with the fewest givens. `LEVEL_GIVENS = { easy: 40, medium: 32, hard: 26 }`. | files: `logic/generate.ts`, `generate.test.ts` | verify: for fixed seeds, every level: solution is a valid full grid, givens match the solution, givens count is the target (or the fallback), puzzle has exactly 1 solution; same seed gives same puzzle; Hard generation for a fixed seed finishes in under 500 ms in Vitest.
 5. Checks. `isCellCorrect(solution, index, value)`, `isBoardFull(values)`, `isBoardCorrect(values, solution)`, `findConflicts(values): ReadonlySet<number>`, `findWrongCells(values, solution)`. | files: `logic/checks.ts`, `checks.test.ts` | verify: empty cells never wrong; row, column, box conflicts each detected, both cells reported; no conflicts on a valid grid.
 6. Messages. `FUN_MESSAGES` (14 strings, verbatim from Decisions), `SOLVED_MESSAGE = "Solved"`, `NOT_CORRECT_MESSAGE = "Not correct"`. | files: `logic/messages.ts` | verify: covered by step 7 tests.
 7. Game state and reducer. State is `{ screen: 'picker' } | { screen: 'game'; game: GameState }`. `GameState`: level, givens, solution, values, drafts (per cell a set of digits as `readonly Digit[]`), mode, selected, checkMarks, solved, message, confirmOpen, rng. Actions: `pickLevel{level, seed}`, `select{index}`, `digit{digit}`, `erase`, `toggleMode`, `check`, `hideMessage`, `requestNewGame`, `confirmNewGame`, `cancelNewGame`. All rules from acceptance criteria 4 to 15. No mutation. `message` is `{ text, id } | null`; `id` increments on every `check` so a repeated message restarts the timer. | files: `logic/game.ts`, `game.test.ts` | verify: one test per rule in criteria 5 to 15; reducer returns a new object and does not mutate input; solved board ignores `digit` and `erase`; `digit` and `erase` with no selected cell are no-ops; `message.id` changes on each `check`.
-8. Save format. `toSave(game)` and `fromSave(unknown): GameState | null` with a `version` field and full shape validation. Validation also checks: solution is a valid full grid, every given equals the solution at that index, no user value on a given cell. | files: `logic/save.ts`, `save.test.ts` | verify: round trip; wrong version, missing fields, wrong lengths, non-JSON, givens that disagree with the solution, values on given cells all return `null`.
+8. Save format. `createSave(game)` and `parseSave(unknown): GameState | null` with a `version` field and full shape validation. Validation also checks: solution is a valid full grid, every given equals the solution at that index, no user value on a given cell. | files: `logic/save.ts`, `save.test.ts` | verify: round trip; wrong version, missing fields, wrong lengths, non-JSON, givens that disagree with the solution, values on given cells all return `null`.
 9. Storage I/O. `loadSave()`, `writeSave(game)`, `clearSave()` with key `game-hub:sudoku:save`. `loadSave` catches parse and access errors and returns `null`. `writeSave` and `clearSave` catch and ignore errors (quota, blocked storage). | files: `src/games/sudoku/storage.ts` | verify: covered by step 12 tests.
 10. Effects hook `useSudokuEffects(state, dispatch)`: on every state change, if `screen === 'game' && !solved` call `writeSave(game)`, else call `clearSave()`. 5 s timer that dispatches `hideMessage` for non-"Solved" messages; effect depends on `message.id`; timer cleared on unmount. | files: `src/games/sudoku/useSudokuEffects.ts` | verify: covered by step 12 tests.
 11. Components (hook-free, props only): `LevelPicker`, `SudokuBoard`, `SudokuCell`, `NumberPad`, `SudokuControls`, `ConfirmDialog`. `SudokuScreen` holds `useReducer(reducer, undefined, initFromSave)`, calls `useSudokuEffects`, takes optional `createSeed` prop (default reads `crypto.getRandomValues`). Root element has `game-surface`. Pointer/click handlers only. Cells are buttons with accessible names (e.g. "Row 1, column 1, 5, given"). `ConfirmDialog` is a conditionally rendered `<div role="dialog" aria-modal="true" aria-labelledby=...>` with "Discard" and "Cancel" buttons (no `showModal()`, no ref). | files: `src/games/sudoku/SudokuScreen.tsx`, `src/games/sudoku/components/*.tsx`, `src/games/sudoku/sudoku.css` | verify: in dev server at 375x667, the full board screen (board, pad, controls, links) fits with no clipping and no scroll.
 12. Integration test. `MemoryRouter` + `SudokuScreen` with fixed `createSeed`, `userEvent`, `vi.useFakeTimers` for the 5 s rule. Cover: pick level, select cell, edit value, toggle off, draft toggle, hidden drafts, erase order, conflict highlight, check marks and clearing, fun message, "Not correct", message hides after 5 s, same message twice restarts the 5 s timer, "New game" confirm (`getByRole('dialog')`) and cancel, "New game" with no input then remount shows picker, save written, resume from save, invalid save discarded, `setItem` stub that throws does not crash the screen. Solve flow: put a valid save with one empty cell in `localStorage`, mount, fill the last cell, check, expect "Solved", locked board, save cleared. | files: `src/games/sudoku/SudokuScreen.test.tsx` | verify: `npm test` passes.
 13. Icon. | files: `public/icons/sudoku.svg` | verify: shows on the home page in dev server.
-14. Register game and route. Add entry `{ id: 'sudoku', title: 'Sudoku', iconUrl: \`${import.meta.env.BASE_URL}icons/sudoku.svg\` }`. Add `<Route path="/games/sudoku" element={<SudokuScreen />} />`. | files: `src/games/registry.ts` (existing), `src/App.tsx` (existing), `src/App.test.tsx` (existing) | verify: App test renders `/games/sudoku` and shows the level picker.
+14. Register game and route. Add entry ``{ id: 'sudoku', title: 'Sudoku', iconUrl: `${import.meta.env.BASE_URL}icons/sudoku.svg` }``. Add `<Route path="/games/sudoku" element={<SudokuScreen />} />`. | files: `src/games/registry.ts` (existing), `src/App.tsx` (existing), `src/App.test.tsx` (existing) | verify: App test renders `/games/sudoku` and shows the level picker.
 15. Docs. | files: `docs/sudoku.md`, `docs/development.md` (existing) | verify: content matches implementation.
 16. Full check. | verify: `npm run check` passes; manual test on an iPhone-size viewport.
 
 ## Tests
+
 - Unit tests next to each logic file in `src/games/sudoku/logic/`, plain Vitest, no React, fixed seeds. Import `describe`, `it`, `expect` from `vitest` (globals off).
 - Integration test `src/games/sudoku/SudokuScreen.test.tsx`, following `src/App.test.tsx`: `MemoryRouter`, `userEvent.setup()`, role queries. For fake timers use `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`.
 - `localStorage` from jsdom; clear it in `beforeEach`.
 - Route test added to `src/App.test.tsx`.
 
 ## Risks
+
 - Hard (26 givens) with up to 20 attempts runs on the main thread. Time on an iPhone is not measured. If the UI freezes visibly, move generation to a Web Worker (out of scope now).
 - `StrictMode` (`src/main.tsx:14`) calls the reducer twice in dev, so dev pays the generation cost twice. Production is not affected.
 - Unit tests for the generator may be slow on Hard. Keep seeds few.
@@ -104,4 +111,5 @@ All files are new unless marked "existing".
 - ESLint purity rule covers only `logic/**/*.ts`; keep logic files `.ts`.
 
 ## Open questions
+
 None.

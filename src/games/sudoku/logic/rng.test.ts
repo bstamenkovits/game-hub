@@ -1,47 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { nextRandom, randomInt, shuffle } from './rng';
+import { getNextRandom, getRandomInt, shuffle } from './rng';
 
-function sequence(seed: number, count: number): number[] {
+function getSequence(seed: number, count: number): number[] {
   const values: number[] = [];
   let state = seed;
   for (let i = 0; i < count; i++) {
-    const step = nextRandom(state);
+    const step = getNextRandom(state);
     values.push(step.value);
     state = step.state;
   }
   return values;
 }
 
-describe('nextRandom', () => {
+describe('getNextRandom', () => {
   it('gives the same sequence for the same seed', () => {
-    expect(sequence(42, 20)).toEqual(sequence(42, 20));
+    expect(getSequence(42, 20)).toEqual(getSequence(42, 20));
   });
 
   it('gives a different sequence for a different seed', () => {
-    expect(sequence(42, 20)).not.toEqual(sequence(43, 20));
+    expect(getSequence(42, 20)).not.toEqual(getSequence(43, 20));
   });
 
   it('gives values in [0, 1)', () => {
-    for (const value of sequence(12345, 10000)) {
+    for (const value of getSequence(12345, 10000)) {
       expect(value).toBeGreaterThanOrEqual(0);
       expect(value).toBeLessThan(1);
     }
   });
 
   it('changes the state on each step', () => {
-    const first = nextRandom(7);
-    const second = nextRandom(first.state);
+    const first = getNextRandom(7);
+    const second = getNextRandom(first.state);
 
     expect(first.state).not.toBe(7);
     expect(second.state).not.toBe(first.state);
   });
 });
 
-describe('randomInt', () => {
+describe('getRandomInt', () => {
   it('gives integers in [0, max)', () => {
     let state = 99;
     for (let i = 0; i < 1000; i++) {
-      const step = randomInt(state, 9);
+      const step = getRandomInt(state, 9);
       expect(Number.isInteger(step.value)).toBe(true);
       expect(step.value).toBeGreaterThanOrEqual(0);
       expect(step.value).toBeLessThan(9);
@@ -50,13 +50,13 @@ describe('randomInt', () => {
   });
 
   it('is deterministic for the same seed', () => {
-    expect(randomInt(5, 100)).toEqual(randomInt(5, 100));
+    expect(getRandomInt(5, 100)).toEqual(getRandomInt(5, 100));
   });
 
   it('throws for a max that is not a positive integer', () => {
-    expect(() => randomInt(1, 0)).toThrow(RangeError);
-    expect(() => randomInt(1, -3)).toThrow(RangeError);
-    expect(() => randomInt(1, 2.5)).toThrow(RangeError);
+    expect(() => getRandomInt(1, 0)).toThrow(RangeError);
+    expect(() => getRandomInt(1, -3)).toThrow(RangeError);
+    expect(() => getRandomInt(1, 2.5)).toThrow(RangeError);
   });
 });
 

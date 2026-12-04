@@ -72,6 +72,16 @@ Do not disable lint rules or skip tests to make a check pass.
 - For hot paths (60 fps loops), keep mutable data in a `useRef` or a canvas layer. Do not put this data in React state.
 - Do not use class components.
 
+## Naming
+
+- Use explicit, descriptive names for functions, variables, parameters and types.
+  Do not use single letters or unclear short forms. Loop counters `i` and `j` are allowed.
+- Start every function name with a verb: `getRowIdx`, `countSolutions`, `createSeed`.
+  Boolean functions start with `is`, `has` or `can`: `isBoardFull`.
+- Use `Idx` for indices and `Idxs` for index lists: `cellIdx`, `peerIdxs`.
+- Name React components and event handlers by their convention:
+  `SudokuBoard` (PascalCase noun), `handleCellClick`.
+
 ## Mobile Constraints
 
 - Use touch input (pointer events). Do not rely on hover or keyboard.
