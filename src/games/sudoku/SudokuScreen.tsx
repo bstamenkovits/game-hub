@@ -1,0 +1,89 @@
+import { useReducer } from 'react';
+import { Link } from 'react-router';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { LevelPicker } from './components/LevelPicker';
+import { NumberPad } from './components/NumberPad';
+import { SudokuBoard } from './components/SudokuBoard';
+import { SudokuControls } from './components/SudokuControls';
+import { PICKER_STATE, reduceSudoku, type SudokuState } from './logic/game';
+import type { Level } from './logic/generate';
+import { loadSave } from './storage';
+import { useSudokuEffects } from './useSudokuEffects';
+import './sudoku.css';
+
+const LEVEL_LABELS: Readonly<Record<Level, string>> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+};
+
+/** Creates a random 32-bit seed for a new game. */
+function createRandomSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+}
+
+/** Starts on the saved game when a valid save exists, else on the level picker. */
+function initFromSave(): SudokuState {
+  const game = loadSave();
+  return game === null ? PICKER_STATE : { screen: 'game', game };
+}
+
+export interface SudokuScreenProps {
+  /** Seed source for new games. Tests pass a fixed seed. */
+  readonly createSeed?: () => number;
+}
+
+export function SudokuScreen({
+  createSeed = createRandomSeed,
+}: SudokuScreenProps) {
+  const [state, dispatch] = useReducer(reduceSudoku, undefined, initFromSave);
+  useSudokuEffects(state, dispatch);
+
+  if (state.screen === 'picker') {
+    return (
+      <main className="sudoku-screen game-surface">
+        <LevelPicker
+          onPickLevel={(level) => {
+            dispatch({ type: 'pickLevel', level, seed: createSeed() });
+          }}
+        />
+      </main>
+    );
+  }
+
+  const { game } = state;
+  return (
+    <main className="sudoku-screen game-surface">
+      <header className="sudoku-header">
+        <Link to="/" className="sudoku-link">
+          Back to games
+        </Link>
+        <h1 className="sudoku-header-title">
+          Sudoku · {LEVEL_LABELS[game.level]}
+        </h1>
+        <button
+          type="button"
+          className="sudoku-link sudoku-new-game"
+          onClick={() => {
+            dispatch({ type: 'requestNewGame' });
+          }}
+        >
+          New game
+        </button>
+      </header>
+      <p className="sudoku-message" role="status">
+        {game.message?.text ?? ''}
+      </p>
+      <div className="sudoku-board-area">
+        <SudokuBoard game={game} dispatch={dispatch} />
+      </div>
+      <NumberPad disabled={game.solved} dispatch={dispatch} />
+      <SudokuControls
+        mode={game.mode}
+        disabled={game.solved}
+        dispatch={dispatch}
+      />
+      {game.confirmOpen && <ConfirmDialog dispatch={dispatch} />}
+    </main>
+  );
+}
