@@ -67,7 +67,7 @@ describe('shuffle', () => {
     const { value } = shuffle(2024, input);
 
     expect(value).toHaveLength(input.length);
-    expect([...value].sort((a, b) => a - b)).toEqual([...input]);
+    expect([...value].sort((left, right) => left - right)).toEqual([...input]);
   });
 
   it('does not mutate the input', () => {

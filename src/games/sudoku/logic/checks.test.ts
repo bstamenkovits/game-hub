@@ -106,25 +106,33 @@ describe('findConflicts', () => {
   it('reports both cells of a row conflict', () => {
     const board = setCell(setCell(EMPTY_GRID, 0, 4), 8, 4);
 
-    expect([...findConflicts(board)].sort((a, b) => a - b)).toEqual([0, 8]);
+    expect(
+      [...findConflicts(board)].sort((left, right) => left - right),
+    ).toEqual([0, 8]);
   });
 
   it('reports both cells of a column conflict', () => {
     const board = setCell(setCell(EMPTY_GRID, 0, 4), 72, 4);
 
-    expect([...findConflicts(board)].sort((a, b) => a - b)).toEqual([0, 72]);
+    expect(
+      [...findConflicts(board)].sort((left, right) => left - right),
+    ).toEqual([0, 72]);
   });
 
   it('reports both cells of a box conflict', () => {
     const board = setCell(setCell(EMPTY_GRID, 0, 4), 20, 4);
 
-    expect([...findConflicts(board)].sort((a, b) => a - b)).toEqual([0, 20]);
+    expect(
+      [...findConflicts(board)].sort((left, right) => left - right),
+    ).toEqual([0, 20]);
   });
 
   it('reports all cells when a value repeats three times', () => {
     const board = setCell(setCell(setCell(EMPTY_GRID, 0, 4), 8, 4), 72, 4);
 
-    expect([...findConflicts(board)].sort((a, b) => a - b)).toEqual([0, 8, 72]);
+    expect(
+      [...findConflicts(board)].sort((left, right) => left - right),
+    ).toEqual([0, 8, 72]);
   });
 
   it('does not report different values in the same row', () => {
@@ -146,8 +154,8 @@ describe('findWrongCells', () => {
   it('reports each cell that differs from the solution', () => {
     const board = setCell(setCell(setCell(EMPTY_GRID, 0, 6), 1, 3), 2, 9);
 
-    expect([...findWrongCells(board, SOLUTION)].sort((a, b) => a - b)).toEqual([
-      0, 2,
-    ]);
+    expect(
+      [...findWrongCells(board, SOLUTION)].sort((left, right) => left - right),
+    ).toEqual([0, 2]);
   });
 });
