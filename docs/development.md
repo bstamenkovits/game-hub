@@ -63,10 +63,13 @@ The build goes to `dist/`. The build also creates the service worker and the web
 2. Put the pure game logic in `src/games/<id>/logic/`.
 3. Add unit tests for the logic next to each logic file, for example `logic/step.test.ts`.
 4. Create the game screen component and its hooks in `src/games/<id>/`.
-5. Add an integration test for the game screen.
-6. Add the icon to `public/icons/<id>.svg`.
-7. Add an entry to `games` in `src/games/registry.ts`.
-8. Add a route for `/games/<id>` in `src/App.tsx`.
-9. Run `npm run check`.
+5. Put the styles of the game in `src/games/<id>/<id>.css`. Start every class name with `<id>-`. Import the file in the game screen component.
+6. Add an integration test for the game screen.
+7. Add the icon to `public/icons/<id>.svg`.
+8. Add an entry to `games` in `src/games/registry.ts`.
+9. Add a route for `/games/<id>` in `src/App.tsx`.
+10. Run `npm run check`.
+
+For an example of a finished game, see the [Sudoku reference](sudoku.md).
 
 For the rules that the game logic and the components must follow, see [Architecture](architecture.md).
