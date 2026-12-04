@@ -25,13 +25,14 @@
   color: var(--sudoku-text);
 }
 
-.sudoku-screen button {
+/* Button reset. :where() keeps specificity at 0, so the sudoku- classes override it. */
+:where(.sudoku-screen button) {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
 
-.sudoku-screen button:disabled {
+:where(.sudoku-screen button:disabled) {
   cursor: default;
   opacity: 0.4;
 }

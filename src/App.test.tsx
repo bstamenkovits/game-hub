@@ -21,6 +21,14 @@ describe('App routing', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the Sudoku level picker at /games/sudoku', () => {
+    window.localStorage.clear();
+    renderAt('/games/sudoku');
+
+    expect(screen.getByRole('heading', { name: 'Sudoku' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Easy' })).toBeInTheDocument();
+  });
+
   it('shows the not-found page for an unknown path', () => {
     renderAt('/does-not-exist');
 
