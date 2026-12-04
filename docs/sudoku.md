@@ -9,7 +9,8 @@ The Sudoku game is at `/games/sudoku`. Its code is in `src/games/sudoku/`.
 | `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`.                              |
 | `logic/board.ts`          | Types `Digit`, `Cell`, `Grid`. `getRowIdx`, `getColIdx`, `getBoxIdx`, `getPeerIdxs`.               |
 | `logic/solver.ts`         | `countSolutions(grid, limit)`.                                                                     |
-| `logic/generate.ts`       | `Level`, `LEVEL_GIVENS`, `generatePuzzle(level, rngState)`.                                        |
+| `logic/logicSolver.ts`    | `Technique`, `isSolvableByLogic(grid, techniques)`.                                                |
+| `logic/generate.ts`       | `Level`, `LEVEL_GIVENS`, `LEVEL_TECHNIQUES`, `generatePuzzle(level, rngState)`.                    |
 | `logic/checks.ts`         | `mergeBoard`, `isCellCorrect`, `isBoardFull`, `isBoardCorrect`, `findConflicts`, `findWrongCells`. |
 | `logic/messages.ts`       | `FUN_MESSAGES`, `SOLVED_MESSAGE`, `NOT_CORRECT_MESSAGE`.                                           |
 | `logic/game.ts`           | State types, actions, `createGame`, `hasUserInput`, `reduceSudoku`.                                |
@@ -31,19 +32,38 @@ The game state keeps the givens and the user values in two separate grids. `merg
 
 ## Levels
 
-| Level  | Givens |
-| ------ | ------ |
-| Easy   | 40     |
-| Medium | 32     |
-| Hard   | 26     |
+| Level  | Givens | Techniques                                                  |
+| ------ | ------ | ----------------------------------------------------------- |
+| Easy   | 40     | Naked single, hidden single                                 |
+| Medium | 32     | Easy techniques, locked candidates, naked pair, hidden pair |
+| Hard   | 26     | Medium techniques, naked triple, hidden triple, X-Wing      |
+
+Every puzzle is solvable by logic alone, without guessing. The techniques of its level are sufficient.
 
 `generatePuzzle` works in these steps:
 
 1. Fill a full grid by backtracking. Try the digits for each cell in a shuffled order.
-2. Remove cells in a shuffled order. Keep a removal only if `countSolutions(puzzle, 2)` returns 1.
+2. Remove cells in a shuffled order. Keep a removal only if `isSolvableByLogic(puzzle, LEVEL_TECHNIQUES[level])` returns true.
 3. Stop when the number of givens equals the target for the level.
 
-If an attempt does not reach the target, `generatePuzzle` tries again, up to 20 attempts. After 20 failed attempts, it returns the attempt with the fewest givens. Every puzzle has exactly one solution.
+If an attempt does not reach the target, `generatePuzzle` tries again, up to 20 attempts. After 20 failed attempts, it returns the attempt with the fewest givens. That puzzle is also solvable by logic alone.
+
+### Logic solver
+
+`isSolvableByLogic(grid, techniques)` keeps a candidate set for each empty cell. In each step, it applies the simplest technique in `techniques` that makes progress. It returns true when all cells are filled. It returns false when no technique makes progress, or when an empty cell has no candidates.
+
+All techniques are sound. Thus a filled grid is the only solution, and every puzzle has exactly one solution.
+
+| Technique          | Rule                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `nakedSingle`      | A cell has one candidate. Put that digit in the cell.                                                         |
+| `hiddenSingle`     | A digit fits in one cell of a row, column, or box. Put the digit in that cell.                                |
+| `lockedCandidates` | A digit in a box fits only in one row or column: remove it from the rest of that line. And the reverse.       |
+| `nakedPair`        | Two cells of a unit have the same two candidates. Remove those digits from the other cells of the unit.       |
+| `hiddenPair`       | Two digits of a unit fit only in the same two cells. Remove all other candidates from those cells.            |
+| `nakedTriple`      | Three cells of a unit have three candidates together. Remove those digits from the other cells.               |
+| `hiddenTriple`     | Three digits of a unit fit only in the same three cells. Remove all other candidates from those cells.        |
+| `xWing`            | A digit fits in the same two columns in two rows. Remove it from those columns in other rows. Also by column. |
 
 The screen makes the seed for a new game with `crypto.getRandomValues`. The `createSeed` prop of `SudokuScreen` replaces that source. Tests use `createSeed` to get a fixed puzzle.
 

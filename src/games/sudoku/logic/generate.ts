@@ -1,7 +1,7 @@
 import type { Cell, Digit, Grid } from './board';
 import { getBoxIdx, getColIdx, getRowIdx } from './board';
 import { shuffle } from './rng';
-import { countSolutions } from './solver';
+import { isSolvableByLogic, type Technique } from './logicSolver';
 
 export type Level = 'easy' | 'medium' | 'hard';
 
@@ -10,6 +10,28 @@ export const LEVEL_GIVENS: Readonly<Record<Level, number>> = {
   easy: 40,
   medium: 32,
   hard: 26,
+};
+
+/** Techniques a player needs at most per level. Each puzzle is solvable with these alone. */
+export const LEVEL_TECHNIQUES: Readonly<Record<Level, readonly Technique[]>> = {
+  easy: ['nakedSingle', 'hiddenSingle'],
+  medium: [
+    'nakedSingle',
+    'hiddenSingle',
+    'lockedCandidates',
+    'nakedPair',
+    'hiddenPair',
+  ],
+  hard: [
+    'nakedSingle',
+    'hiddenSingle',
+    'lockedCandidates',
+    'nakedPair',
+    'hiddenPair',
+    'nakedTriple',
+    'hiddenTriple',
+    'xWing',
+  ],
 };
 
 /** Maximum number of attempts to reach the exact target count. */
@@ -93,12 +115,14 @@ function countGivens(grid: Grid): number {
 }
 
 /**
- * Removes cells from `solution` in a random order. Keeps a removal only when the puzzle
- * still has exactly one solution. Stops at `targetGivens`.
+ * Removes cells from `solution` in a random order. Keeps a removal only when `techniques`
+ * alone still solve the puzzle. This also means the puzzle has exactly one solution.
+ * Stops at `targetGivens`.
  */
 function removeCells(
   solution: Grid,
   targetGivens: number,
+  techniques: readonly Technique[],
   rngState: number,
 ): { givens: Grid; rngState: number } {
   const order = shuffle(rngState, ALL_CELL_IDXS);
@@ -110,7 +134,7 @@ function removeCells(
     }
     const removed = givens[cellIdx] ?? 0;
     givens[cellIdx] = 0;
-    if (countSolutions(givens, 2) === 1) {
+    if (isSolvableByLogic(givens, techniques)) {
       givenCount--;
     } else {
       givens[cellIdx] = removed;
@@ -121,6 +145,7 @@ function removeCells(
 
 /**
  * Generates a puzzle with exactly one solution and `LEVEL_GIVENS[level]` givens.
+ * The techniques in `LEVEL_TECHNIQUES[level]` alone solve the puzzle, without guessing.
  * Tries up to 20 times. If no attempt reaches the target, returns the attempt with
  * the fewest givens.
  */
@@ -134,7 +159,12 @@ export function generatePuzzle(
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const filled = createSolution(currentRngState);
-    const emptied = removeCells(filled.solution, targetGivens, filled.rngState);
+    const emptied = removeCells(
+      filled.solution,
+      targetGivens,
+      LEVEL_TECHNIQUES[level],
+      filled.rngState,
+    );
     currentRngState = emptied.rngState;
     const puzzle: GeneratedPuzzle = {
       givens: emptied.givens,

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Grid } from './board';
-import { generatePuzzle, LEVEL_GIVENS, type Level } from './generate';
+import {
+  generatePuzzle,
+  LEVEL_GIVENS,
+  LEVEL_TECHNIQUES,
+  type Level,
+} from './generate';
+import { isSolvableByLogic } from './logicSolver';
 import { countSolutions } from './solver';
 
 const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
@@ -30,6 +36,12 @@ describe('generatePuzzle', () => {
       });
       expect(countGivens(givens)).toBeGreaterThanOrEqual(LEVEL_GIVENS[level]);
       expect(countSolutions(givens, 2)).toBe(1);
+    });
+
+    it.each(SEEDS)('creates a puzzle solvable by logic for seed %i', (seed) => {
+      const { givens } = generatePuzzle(level, seed);
+
+      expect(isSolvableByLogic(givens, LEVEL_TECHNIQUES[level])).toBe(true);
     });
   });
 
