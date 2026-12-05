@@ -17,7 +17,7 @@ The Sudoku game is at `/games/sudoku`. Its code is in `src/games/sudoku/`.
 | `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`.                                                                        |
 | `storage.ts`              | `SAVE_KEY`, `loadSave`, `writeSave`, `clearSave`.                                                                 |
 | `useSudokuEffects.ts`     | The effects hook: save writes and the message timer.                                                              |
-| `SudokuScreen.tsx`        | The screen. Holds `useReducer` and calls `useSudokuEffects`.                                                      |
+| `SudokuScreen.tsx`        | The screen. Holds `useReducer` and calls `useSudokuEffects`. Gets the app theme in the `theme` prop.              |
 | `components/*.tsx`        | `LevelPicker`, `SudokuBoard`, `SudokuCell`, `NumberPad`, `SudokuControls`, `CheckButton`, `ConfirmDialog`, icons. |
 | `sudoku.css`              | Screen styles. Every class starts with `sudoku-`.                                                                 |
 | `public/icons/sudoku.svg` | Home page icon.                                                                                                   |
@@ -89,12 +89,26 @@ From top to bottom:
 2. Message: centered in the space between the header and the board.
 3. Board: square, with rounded outer corners, in the vertical center of the screen. The board gets smaller when the screen is too short for the board and the controls.
 4. Input area, centered in the space below the board:
-   1. Control row: the round **Draft mode** toggle (pencil icon), the round **Erase** button (trashcan icon) and the round **Check** button (checkmark icon).
+   1. Control row (dark theme): the round **Draft mode** toggle (pencil icon), the round **Erase** button (trashcan icon) and the round **Check** button (checkmark icon).
    2. Number pad: nine round digit buttons with no background.
 
 The **Draft mode** toggle has a blue icon in Draft mode and a gray icon in Edit mode. The icon buttons have the accessible names "Back to games", "New game", "Draft mode", "Erase" and "Check". "Draft mode" sets `aria-pressed`.
 
 The page background is a vertical gradient from `#111111` at the top to `#2a2a30` at the bottom.
+
+### Light theme
+
+The app theme comes from the home page toggle. See [Theme](architecture.md#theme). In the light theme, the screen has these differences:
+
+| Part        | Light theme style                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| Background  | White (`#ffffff`). No gradient.                                                                     |
+| Board       | White. No outer border and no cell lines. Only the 3x3 box lines show, 2px gray (`#c7c7cc`).        |
+| Control row | Icon-only buttons with no background and a 1.6 stroke. Pencil, eraser, and checkmark icons. Gray.   |
+| Draft mode  | The pencil icon is blue (`#0a66e8`) in Draft mode.                                                  |
+| Highlights  | Selected `#b9d3fa`, same value `#dbe8fc`, peer `#f2f2f7`, conflict `#d70015`, check mark `#c2410c`. |
+
+The light theme uses the eraser icon for **Erase**. The dark theme uses the trashcan icon. The header buttons, the number pad, and the level picker keep their layout in both themes.
 
 Drafts show as a 3x3 grid in the cell, with 1 at the top left and 9 at the bottom right. A value hides the drafts of its cell. The drafts show again when the value is cleared.
 

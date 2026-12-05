@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
+import { THEME_KEY } from './theme/themeStore';
 
 function renderAt(path: string) {
   return render(
@@ -46,5 +47,57 @@ describe('App routing', () => {
     expect(
       screen.getByRole('heading', { name: 'Game Hub' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('App theme', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('uses the dark theme when no theme is saved', () => {
+    renderAt('/');
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('uses the saved theme', () => {
+    window.localStorage.setItem(THEME_KEY, 'light');
+    renderAt('/');
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+
+  it('switches the theme, saves it and keeps it on the Sudoku screen', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+
+    await user.click(screen.getByRole('button', { name: 'Light mode' }));
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(window.localStorage.getItem(THEME_KEY)).toBe('light');
+    expect(screen.getByRole('button', { name: 'Light mode' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Light mode' }));
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(window.localStorage.getItem(THEME_KEY)).toBe('dark');
+  });
+
+  it('sets the theme-color meta tag to the theme color', async () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#111111';
+    document.head.append(meta);
+    const user = userEvent.setup();
+    renderAt('/');
+
+    await user.click(screen.getByRole('button', { name: 'Light mode' }));
+
+    expect(meta.content).toBe('#ffffff');
+    meta.remove();
   });
 });

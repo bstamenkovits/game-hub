@@ -1,21 +1,28 @@
 import type { Dispatch } from 'react';
+import type { Theme } from '../../../theme/theme';
 import type { Mode, SudokuAction } from '../logic/game';
 import { CheckButton } from './CheckButton';
-import { PencilIcon, TrashIcon } from './icons';
+import { EraserIcon, PencilIcon, PencilSimpleIcon, TrashIcon } from './icons';
 
 export interface SudokuControlsProps {
   readonly mode: Mode;
+  readonly theme: Theme;
   readonly disabled: boolean;
   readonly dispatch: Dispatch<SudokuAction>;
 }
 
-/** Round Draft mode toggle, Erase and Check buttons above the number pad. */
+/**
+ * Draft mode toggle, Erase and Check buttons above the number pad.
+ * Dark theme: round buttons. Light theme: minimal icon-only buttons.
+ */
 export function SudokuControls({
   mode,
+  theme,
   disabled,
   dispatch,
 }: SudokuControlsProps) {
   const isDraftMode = mode === 'draft';
+  const isLightTheme = theme === 'light';
   return (
     <div className="sudoku-controls">
       <button
@@ -32,7 +39,7 @@ export function SudokuControls({
           dispatch({ type: 'toggleMode' });
         }}
       >
-        <PencilIcon />
+        {isLightTheme ? <PencilSimpleIcon /> : <PencilIcon />}
       </button>
       <button
         type="button"
@@ -43,7 +50,7 @@ export function SudokuControls({
           dispatch({ type: 'erase' });
         }}
       >
-        <TrashIcon />
+        {isLightTheme ? <EraserIcon /> : <TrashIcon />}
       </button>
       <CheckButton disabled={disabled} dispatch={dispatch} />
     </div>

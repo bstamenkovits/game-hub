@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import type { Theme } from '../../theme/theme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cell, Digit } from './logic/board';
 import { getRowIdx } from './logic/board';
@@ -54,10 +55,10 @@ function getStatus(): HTMLElement {
   return screen.getByRole('status');
 }
 
-function renderScreen() {
+function renderScreen(theme: Theme = 'dark') {
   return render(
     <MemoryRouter>
-      <SudokuScreen createSeed={() => SEED} />
+      <SudokuScreen theme={theme} createSeed={() => SEED} />
     </MemoryRouter>,
   );
 }
@@ -81,8 +82,11 @@ function createAlmostSolvedGame(exceptIdx: number): GameState {
   };
 }
 
-async function startEasyGame(user: ReturnType<typeof userEvent.setup>) {
-  renderScreen();
+async function startEasyGame(
+  user: ReturnType<typeof userEvent.setup>,
+  theme: Theme = 'dark',
+) {
+  renderScreen(theme);
   await user.click(screen.getByRole('button', { name: 'Easy' }));
 }
 
@@ -282,6 +286,46 @@ describe('SudokuScreen: input', () => {
     expect(getCell(ROW_GIVEN_IDX).getAttribute('aria-label')).not.toMatch(
       /conflict/,
     );
+  });
+});
+
+describe('SudokuScreen: light theme', () => {
+  it('uses the minimal Draft mode, Erase and Check buttons', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user, 'light');
+
+    const draftToggle = screen.getByRole('button', { name: 'Draft mode' });
+    await user.click(getCell(EMPTY_IDX));
+    await user.click(draftToggle);
+    await user.click(screen.getByRole('button', { name: '3' }));
+
+    expect(draftToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(draftToggle).toHaveClass('sudoku-round-button--active');
+    expect(getCell(EMPTY_IDX).getAttribute('aria-label')).toMatch(
+      /, empty, drafts 3$/,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Erase' }));
+    expect(getCell(EMPTY_IDX).getAttribute('aria-label')).toMatch(/, empty$/);
+    expect(screen.getByRole('button', { name: 'Check' })).toBeEnabled();
+  });
+
+  it('shows the eraser icon in the light theme and the trashcan icon in the dark theme', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderScreen('light');
+    await user.click(screen.getByRole('button', { name: 'Easy' }));
+    const lightIconPaths = screen
+      .getByRole('button', { name: 'Erase' })
+      .querySelectorAll('path');
+    unmount();
+
+    renderScreen('dark');
+    const darkIconPaths = screen
+      .getByRole('button', { name: 'Erase' })
+      .querySelectorAll('path');
+
+    expect(lightIconPaths).toHaveLength(2);
+    expect(darkIconPaths).toHaveLength(5);
   });
 });
 

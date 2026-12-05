@@ -22,6 +22,25 @@ export function PencilIcon() {
   );
 }
 
+/** Pencil without the base line. Light theme Draft mode icon. */
+export function PencilSimpleIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+/** Eraser. Light theme Erase icon. */
+export function EraserIcon() {
+  return (
+    <svg {...ICON_PROPS}>
+      <path d="M20 20H8.5L4 15.5a2 2 0 0 1 0-2.8L12.7 4a2 2 0 0 1 2.8 0l4.5 4.5a2 2 0 0 1 0 2.8L11 20" />
+      <path d="M8 9l7 7" />
+    </svg>
+  );
+}
+
 export function TrashIcon() {
   return (
     <svg {...ICON_PROPS}>

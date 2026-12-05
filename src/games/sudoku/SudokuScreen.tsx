@@ -1,5 +1,6 @@
 import { useReducer } from 'react';
 import { Link } from 'react-router';
+import type { Theme } from '../../theme/theme';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ChevronLeftIcon, PlusIcon } from './components/icons';
 import { LevelPicker } from './components/LevelPicker';
@@ -30,11 +31,14 @@ function initFromSave(): SudokuState {
 }
 
 export interface SudokuScreenProps {
+  /** App theme. Selects the control icons. */
+  readonly theme: Theme;
   /** Seed source for new games. Tests pass a fixed seed. */
   readonly createSeed?: () => number;
 }
 
 export function SudokuScreen({
+  theme,
   createSeed = createRandomSeed,
 }: SudokuScreenProps) {
   const [state, dispatch] = useReducer(reduceSudoku, undefined, initFromSave);
@@ -88,6 +92,7 @@ export function SudokuScreen({
       <div className="sudoku-input-area">
         <SudokuControls
           mode={game.mode}
+          theme={theme}
           disabled={game.solved}
           dispatch={dispatch}
         />

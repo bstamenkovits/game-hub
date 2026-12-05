@@ -38,8 +38,30 @@ Classes are not used. ESLint reports any class declaration in `src/` as an error
 | `/games/<id>`  | The game screen. Add a route for each game. |
 | Any other path | `NotFoundPage`                              |
 
+## Theme
+
+The app has a dark theme and a light theme. The dark theme is the default. The **Light mode** toggle on the home page switches between them.
+
+| Path                      | Contents                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/theme/theme.ts`      | Pure logic: `Theme`, `DEFAULT_THEME`, `THEME_COLORS`, `isTheme`, `parseTheme`, `getToggledTheme`.    |
+| `src/theme/themeStore.ts` | `localStorage` I/O under the key `game-hub:theme`: `getThemeSnapshot`, `setTheme`, `subscribeTheme`. |
+| `src/theme/useTheme.ts`   | The theme hook. Reads the store with `useSyncExternalStore` and holds the theme side effects.        |
+
+`App` calls `useTheme` and passes `theme` to the screens as a prop. `HomePage` also gets `onToggleTheme`.
+
+Before paint, `useTheme` sets these values:
+
+- The `data-theme` attribute on `<html>`, to `dark` or `light`.
+- The `content` of `<meta name="theme-color">`, to `#111111` or `#ffffff`.
+
+CSS selects the light styles with `:root[data-theme='light']`. Each stylesheet sets its colors in CSS variables and overrides the variables for the light theme.
+
+The store reads `localStorage` on each snapshot. A change in another tab updates the theme through the `storage` event. If storage is blocked, the theme stays dark.
+
 ## Mobile and PWA
 
 - `index.html` sets `viewport-fit=cover`. `#root` adds padding for the iPhone safe areas.
 - The `.game-surface` class in `src/index.css` blocks scroll, zoom, and text selection. Put the class on the root element of each game screen.
 - `vite-plugin-pwa` creates the manifest and a service worker. The service worker caches the built files, so an installed app works offline.
+- `index.html` sets `apple-mobile-web-app-status-bar-style` to `default`. iOS draws its own status bar, so the status bar text is legible in both themes. iOS reads this tag only at launch, so it cannot follow the theme.
