@@ -2,6 +2,7 @@
 
 .sudoku-screen {
   --sudoku-bg: #111111;
+  --sudoku-bg-bottom: #1b1b1e;
   --sudoku-surface: #1c1c1f;
   --sudoku-line: #3a3a40;
   --sudoku-box-line: #8a8a94;
@@ -22,6 +23,11 @@
   height: 100%;
   padding: 8px;
   overflow: hidden;
+  background: linear-gradient(
+    to bottom,
+    var(--sudoku-bg),
+    var(--sudoku-bg-bottom)
+  );
   color: var(--sudoku-text);
 }
 
@@ -152,7 +158,9 @@
   grid-template-rows: repeat(9, 1fr);
   width: min(100cqw, 100cqh, 480px);
   height: min(100cqw, 100cqh, 480px);
+  overflow: hidden; /* Clips the corner cell backgrounds to the rounded border. */
   border: 2px solid var(--sudoku-box-line);
+  border-radius: 8px;
   background: var(--sudoku-surface);
 }
 
@@ -261,7 +269,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--sudoku-button);
+  background: none;
   font-size: 1.375rem;
 }
 
