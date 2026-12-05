@@ -1,5 +1,7 @@
 import type { Dispatch } from 'react';
 import type { Mode, SudokuAction } from '../logic/game';
+import { CheckButton } from './CheckButton';
+import { PencilIcon, TrashIcon } from './icons';
 
 export interface SudokuControlsProps {
   readonly mode: Mode;
@@ -7,56 +9,43 @@ export interface SudokuControlsProps {
   readonly dispatch: Dispatch<SudokuAction>;
 }
 
+/** Round Draft mode toggle, Erase and Check buttons above the number pad. */
 export function SudokuControls({
   mode,
   disabled,
   dispatch,
 }: SudokuControlsProps) {
+  const isDraftMode = mode === 'draft';
   return (
     <div className="sudoku-controls">
       <button
         type="button"
-        className="sudoku-control sudoku-mode"
+        className={
+          isDraftMode
+            ? 'sudoku-round-button sudoku-round-button--active'
+            : 'sudoku-round-button'
+        }
         aria-label="Draft mode"
-        aria-pressed={mode === 'draft'}
+        aria-pressed={isDraftMode}
         disabled={disabled}
         onClick={() => {
           dispatch({ type: 'toggleMode' });
         }}
       >
-        <span
-          className={mode === 'edit' ? 'sudoku-mode-option--active' : undefined}
-        >
-          Edit
-        </span>
-        <span
-          className={
-            mode === 'draft' ? 'sudoku-mode-option--active' : undefined
-          }
-        >
-          Draft
-        </span>
+        <PencilIcon />
       </button>
       <button
         type="button"
-        className="sudoku-control"
+        className="sudoku-round-button"
+        aria-label="Erase"
         disabled={disabled}
         onClick={() => {
           dispatch({ type: 'erase' });
         }}
       >
-        Erase
+        <TrashIcon />
       </button>
-      <button
-        type="button"
-        className="sudoku-control"
-        disabled={disabled}
-        onClick={() => {
-          dispatch({ type: 'check' });
-        }}
-      >
-        Check
-      </button>
+      <CheckButton disabled={disabled} dispatch={dispatch} />
     </div>
   );
 }

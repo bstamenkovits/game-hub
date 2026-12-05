@@ -1,6 +1,7 @@
 import { useReducer } from 'react';
 import { Link } from 'react-router';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { ChevronLeftIcon, PlusIcon } from './components/icons';
 import { LevelPicker } from './components/LevelPicker';
 import { NumberPad } from './components/NumberPad';
 import { SudokuBoard } from './components/SudokuBoard';
@@ -54,35 +55,44 @@ export function SudokuScreen({
   const { game } = state;
   return (
     <main className="sudoku-screen game-surface">
-      <header className="sudoku-header">
-        <Link to="/" className="sudoku-link">
-          Back to games
-        </Link>
-        <h1 className="sudoku-header-title">
-          Sudoku · {LEVEL_LABELS[game.level]}
-        </h1>
-        <button
-          type="button"
-          className="sudoku-link sudoku-new-game"
-          onClick={() => {
-            dispatch({ type: 'requestNewGame' });
-          }}
-        >
-          New game
-        </button>
-      </header>
-      <p className="sudoku-message" role="status">
-        {game.message?.text ?? ''}
-      </p>
+      <div className="sudoku-top-area">
+        <header className="sudoku-header">
+          <Link
+            to="/"
+            className="sudoku-round-button"
+            aria-label="Back to games"
+          >
+            <ChevronLeftIcon />
+          </Link>
+          <h1 className="sudoku-header-title">
+            Sudoku · {LEVEL_LABELS[game.level]}
+          </h1>
+          <button
+            type="button"
+            className="sudoku-round-button"
+            aria-label="New game"
+            onClick={() => {
+              dispatch({ type: 'requestNewGame' });
+            }}
+          >
+            <PlusIcon />
+          </button>
+        </header>
+        <p className="sudoku-message" role="status">
+          {game.message?.text ?? ''}
+        </p>
+      </div>
       <div className="sudoku-board-area">
         <SudokuBoard game={game} dispatch={dispatch} />
       </div>
-      <NumberPad disabled={game.solved} dispatch={dispatch} />
-      <SudokuControls
-        mode={game.mode}
-        disabled={game.solved}
-        dispatch={dispatch}
-      />
+      <div className="sudoku-input-area">
+        <SudokuControls
+          mode={game.mode}
+          disabled={game.solved}
+          dispatch={dispatch}
+        />
+        <NumberPad disabled={game.solved} dispatch={dispatch} />
+      </div>
       {game.confirmOpen && <ConfirmDialog dispatch={dispatch} />}
     </main>
   );

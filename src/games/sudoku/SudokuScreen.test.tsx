@@ -193,6 +193,42 @@ describe('SudokuScreen: input', () => {
     );
   });
 
+  it('shows the Draft mode toggle as active only in Draft mode', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user);
+    const draftToggle = screen.getByRole('button', { name: 'Draft mode' });
+
+    expect(draftToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(draftToggle).not.toHaveClass('sudoku-round-button--active');
+
+    await user.click(draftToggle);
+    expect(draftToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(draftToggle).toHaveClass('sudoku-round-button--active');
+
+    await user.click(draftToggle);
+    expect(draftToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(draftToggle).not.toHaveClass('sudoku-round-button--active');
+  });
+
+  it('places Check above the board and the round controls above the number pad', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user);
+    const checkButton = screen.getByRole('button', { name: 'Check' });
+    const firstCell = getCell(0);
+    const draftToggle = screen.getByRole('button', { name: 'Draft mode' });
+    const eraseButton = screen.getByRole('button', { name: 'Erase' });
+    const numberPad = screen.getByRole('group', { name: 'Numbers' });
+
+    const isBefore = (first: Node, second: Node) =>
+      (first.compareDocumentPosition(second) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0;
+    expect(isBefore(checkButton, firstCell)).toBe(true);
+    expect(isBefore(firstCell, draftToggle)).toBe(true);
+    expect(isBefore(draftToggle, eraseButton)).toBe(true);
+    expect(isBefore(eraseButton, numberPad)).toBe(true);
+  });
+
   it('erases the value first, then the drafts', async () => {
     const user = userEvent.setup();
     await startEasyGame(user);

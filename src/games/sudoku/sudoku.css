@@ -94,23 +94,56 @@
   font-weight: 600;
 }
 
+/* Fills the space between header and board and centers the message in it. */
 .sudoku-message {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   min-height: 1.5em;
   margin: 0;
   font-size: 1rem;
   text-align: center;
 }
 
-/* Board. The area is a size container, so the board is the largest square that fits. */
-
+/* Board. The area is a size container, so the board is the largest square that fits.
+   The area is square by default. It shrinks only when the screen is too short for the
+   board and the input area. */
 .sudoku-board-area {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
   width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
   min-height: 0;
   container-type: size;
+}
+
+/* Fills the space above the board: header at the top, message centered below it.
+   Top area and input area grow by the same amount, so the board is in the screen center. */
+.sudoku-top-area {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Fills the space below the board and centers the controls and number pad in it. */
+.sudoku-input-area {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 480px;
 }
 
 .sudoku-board {
@@ -222,21 +255,42 @@
   max-width: 480px;
 }
 
+/* Round digit button. The width comes from the 9-column grid. */
 .sudoku-pad-button {
-  min-height: 48px;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background: var(--sudoku-button);
   font-size: 1.375rem;
 }
 
 .sudoku-controls {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
   width: 100%;
   max-width: 480px;
+}
+
+/* Round icon button: Back to games, New game, Check, Draft mode and Erase. */
+.sudoku-round-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sudoku-button);
+  color: #a0a0aa;
+}
+
+/* Draft mode on: blue icon. */
+.sudoku-round-button--active {
+  color: var(--sudoku-user-text);
 }
 
 .sudoku-control {
@@ -250,24 +304,6 @@
 
 .sudoku-control--danger {
   background: #8b2b2b;
-}
-
-.sudoku-mode {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.sudoku-mode span {
-  padding: 4px 8px;
-  border-radius: 6px;
-  color: #a0a0aa;
-}
-
-.sudoku-mode .sudoku-mode-option--active {
-  background: var(--sudoku-selected);
-  color: var(--sudoku-text);
 }
 
 /* Confirm dialog */

@@ -4,23 +4,23 @@ The Sudoku game is at `/games/sudoku`. Its code is in `src/games/sudoku/`.
 
 ## Files
 
-| Path                      | Contents                                                                                           |
-| ------------------------- | -------------------------------------------------------------------------------------------------- |
-| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`.                              |
-| `logic/board.ts`          | Types `Digit`, `Cell`, `Grid`. `getRowIdx`, `getColIdx`, `getBoxIdx`, `getPeerIdxs`.               |
-| `logic/solver.ts`         | `countSolutions(grid, limit)`.                                                                     |
-| `logic/logicSolver.ts`    | `Technique`, `isSolvableByLogic(grid, techniques)`.                                                |
-| `logic/generate.ts`       | `Level`, `LEVEL_GIVENS`, `LEVEL_TECHNIQUES`, `generatePuzzle(level, rngState)`.                    |
-| `logic/checks.ts`         | `mergeBoard`, `isCellCorrect`, `isBoardFull`, `isBoardCorrect`, `findConflicts`, `findWrongCells`. |
-| `logic/messages.ts`       | `FUN_MESSAGES`, `SOLVED_MESSAGE`, `NOT_CORRECT_MESSAGE`.                                           |
-| `logic/game.ts`           | State types, actions, `createGame`, `hasUserInput`, `reduceSudoku`.                                |
-| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`.                                                         |
-| `storage.ts`              | `SAVE_KEY`, `loadSave`, `writeSave`, `clearSave`.                                                  |
-| `useSudokuEffects.ts`     | The effects hook: save writes and the message timer.                                               |
-| `SudokuScreen.tsx`        | The screen. Holds `useReducer` and calls `useSudokuEffects`.                                       |
-| `components/*.tsx`        | `LevelPicker`, `SudokuBoard`, `SudokuCell`, `NumberPad`, `SudokuControls`, `ConfirmDialog`.        |
-| `sudoku.css`              | Screen styles. Every class starts with `sudoku-`.                                                  |
-| `public/icons/sudoku.svg` | Home page icon.                                                                                    |
+| Path                      | Contents                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`.                                             |
+| `logic/board.ts`          | Types `Digit`, `Cell`, `Grid`. `getRowIdx`, `getColIdx`, `getBoxIdx`, `getPeerIdxs`.                              |
+| `logic/solver.ts`         | `countSolutions(grid, limit)`.                                                                                    |
+| `logic/logicSolver.ts`    | `Technique`, `isSolvableByLogic(grid, techniques)`.                                                               |
+| `logic/generate.ts`       | `Level`, `LEVEL_GIVENS`, `LEVEL_TECHNIQUES`, `generatePuzzle(level, rngState)`.                                   |
+| `logic/checks.ts`         | `mergeBoard`, `isCellCorrect`, `isBoardFull`, `isBoardCorrect`, `findConflicts`, `findWrongCells`.                |
+| `logic/messages.ts`       | `FUN_MESSAGES`, `SOLVED_MESSAGE`, `NOT_CORRECT_MESSAGE`.                                                          |
+| `logic/game.ts`           | State types, actions, `createGame`, `hasUserInput`, `reduceSudoku`.                                               |
+| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`.                                                                        |
+| `storage.ts`              | `SAVE_KEY`, `loadSave`, `writeSave`, `clearSave`.                                                                 |
+| `useSudokuEffects.ts`     | The effects hook: save writes and the message timer.                                                              |
+| `SudokuScreen.tsx`        | The screen. Holds `useReducer` and calls `useSudokuEffects`.                                                      |
+| `components/*.tsx`        | `LevelPicker`, `SudokuBoard`, `SudokuCell`, `NumberPad`, `SudokuControls`, `CheckButton`, `ConfirmDialog`, icons. |
+| `sudoku.css`              | Screen styles. Every class starts with `sudoku-`.                                                                 |
+| `public/icons/sudoku.svg` | Home page icon.                                                                                                   |
 
 ## Grid model
 
@@ -80,6 +80,18 @@ The screen makes the seed for a new game with `crypto.getRandomValues`. The `cre
 | Tap **New game**          | Opens the discard dialog if the board has a user value or a draft. Otherwise opens the level picker. |
 
 Given cells do not change. A digit tap or an erase on a given cell does nothing. On a solved board, the number pad, **Erase**, **Check**, and the mode toggle are disabled.
+
+### Layout
+
+From top to bottom:
+
+1. Header: **Back to games**, title, **New game**.
+2. Status row: the message on the left, the round **Check** button (checkmark icon) on the right.
+3. Board.
+4. Control row, centered: the round **Draft mode** toggle (pencil icon) and the round **Erase** button (trashcan icon).
+5. Number pad.
+
+The **Draft mode** toggle has a blue icon in Draft mode and a gray icon in Edit mode. The icon buttons have the accessible names "Check", "Draft mode" and "Erase". "Draft mode" sets `aria-pressed`.
 
 Drafts show as a 3x3 grid in the cell, with 1 at the top left and 9 at the bottom right. A value hides the drafts of its cell. The drafts show again when the value is cleared.
 
