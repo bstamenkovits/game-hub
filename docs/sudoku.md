@@ -85,13 +85,16 @@ Given cells do not change. A digit tap or an erase on a given cell does nothing.
 
 From top to bottom:
 
-1. Header: **Back to games**, title, **New game**.
-2. Status row: the message on the left, the round **Check** button (checkmark icon) on the right.
-3. Board.
-4. Control row, centered: the round **Draft mode** toggle (pencil icon) and the round **Erase** button (trashcan icon).
-5. Number pad.
+1. Header: the round **Back to games** button (`<` icon) on the left, the title in the center, the round **New game** button (`+` icon) on the right.
+2. Message: centered in the space between the header and the board.
+3. Board: square, with rounded outer corners, in the vertical center of the screen. The board gets smaller when the screen is too short for the board and the controls.
+4. Input area, centered in the space below the board:
+   1. Control row: the round **Draft mode** toggle (pencil icon), the round **Erase** button (trashcan icon) and the round **Check** button (checkmark icon).
+   2. Number pad: nine round digit buttons with no background.
 
-The **Draft mode** toggle has a blue icon in Draft mode and a gray icon in Edit mode. The icon buttons have the accessible names "Check", "Draft mode" and "Erase". "Draft mode" sets `aria-pressed`.
+The **Draft mode** toggle has a blue icon in Draft mode and a gray icon in Edit mode. The icon buttons have the accessible names "Back to games", "New game", "Draft mode", "Erase" and "Check". "Draft mode" sets `aria-pressed`.
+
+The page background is a vertical gradient from `#111111` at the top to `#2a2a30` at the bottom.
 
 Drafts show as a 3x3 grid in the cell, with 1 at the top left and 9 at the bottom right. A value hides the drafts of its cell. The drafts show again when the value is cleared.
 

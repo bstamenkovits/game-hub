@@ -210,23 +210,27 @@ describe('SudokuScreen: input', () => {
     expect(draftToggle).not.toHaveClass('sudoku-round-button--active');
   });
 
-  it('places Check above the board and the round controls above the number pad', async () => {
+  it('places the header buttons above the board and the round controls above the number pad', async () => {
     const user = userEvent.setup();
     await startEasyGame(user);
-    const checkButton = screen.getByRole('button', { name: 'Check' });
+    const backLink = screen.getByRole('link', { name: 'Back to games' });
+    const newGameButton = screen.getByRole('button', { name: 'New game' });
     const firstCell = getCell(0);
     const draftToggle = screen.getByRole('button', { name: 'Draft mode' });
     const eraseButton = screen.getByRole('button', { name: 'Erase' });
+    const checkButton = screen.getByRole('button', { name: 'Check' });
     const numberPad = screen.getByRole('group', { name: 'Numbers' });
 
     const isBefore = (first: Node, second: Node) =>
       (first.compareDocumentPosition(second) &
         Node.DOCUMENT_POSITION_FOLLOWING) !==
       0;
-    expect(isBefore(checkButton, firstCell)).toBe(true);
+    expect(isBefore(backLink, newGameButton)).toBe(true);
+    expect(isBefore(newGameButton, firstCell)).toBe(true);
     expect(isBefore(firstCell, draftToggle)).toBe(true);
     expect(isBefore(draftToggle, eraseButton)).toBe(true);
-    expect(isBefore(eraseButton, numberPad)).toBe(true);
+    expect(isBefore(eraseButton, checkButton)).toBe(true);
+    expect(isBefore(checkButton, numberPad)).toBe(true);
   });
 
   it('erases the value first, then the drafts', async () => {
