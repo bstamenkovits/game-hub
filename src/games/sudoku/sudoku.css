@@ -1,0 +1,370 @@
+/* Sudoku screen. All classes are prefixed `sudoku-`. */
+
+.sudoku-screen {
+  --sudoku-bg: #111111;
+  --sudoku-surface: #1c1c1f;
+  --sudoku-line: #303030;
+  --sudoku-box-line: #3a3a3d;
+  --sudoku-text: #f5f5f5;
+  --sudoku-user-text: #6cb6ff;
+  --sudoku-peer: #26262c;
+  --sudoku-same-value: #2f3d57;
+  --sudoku-selected: #3f5f91;
+  --sudoku-conflict: #ff6b6b;
+  --sudoku-wrong: #ff9f43;
+  --sudoku-button: #2a2a30;
+  --sudoku-draft: #a0a0aa;
+  --sudoku-danger: #8b2b2b;
+  --sudoku-backdrop: rgb(0 0 0 / 60%);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--sudoku-bg);
+  color: var(--sudoku-text);
+}
+
+/* Light theme: white page, light highlights, gray box lines. */
+:root[data-theme='light'] .sudoku-screen {
+  --sudoku-bg: #ffffff;
+  --sudoku-surface: #ffffff;
+  --sudoku-line: #e5e5ea;
+  --sudoku-box-line: #c7c7cc;
+  --sudoku-text: #1c1c1e;
+  --sudoku-user-text: #0a66e8;
+  --sudoku-peer: #f2f2f7;
+  --sudoku-same-value: #dbe8fc;
+  --sudoku-selected: #b9d3fa;
+  --sudoku-conflict: #d70015;
+  --sudoku-wrong: #c2410c;
+  --sudoku-button: #f2f2f7;
+  --sudoku-draft: #6b6b70;
+  --sudoku-danger: #d70015;
+  --sudoku-backdrop: rgb(0 0 0 / 30%);
+}
+
+/* Button reset. :where() keeps specificity at 0, so the sudoku- classes override it. */
+:where(.sudoku-screen button) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:where(.sudoku-screen button:disabled) {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* Level picker */
+
+.sudoku-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  height: 100%;
+}
+
+.sudoku-title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.sudoku-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 220px;
+}
+
+.sudoku-level-button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sudoku-button);
+  font-size: 1.125rem;
+}
+
+.sudoku-link {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--sudoku-user-text);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+/* Game header and message */
+
+.sudoku-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 480px;
+  min-height: 40px;
+}
+
+.sudoku-header-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Fills the space between header and board and centers the message in it. */
+.sudoku-message {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* Board. The area is a size container, so the board is the largest square that fits.
+   The area is square by default. It shrinks only when the screen is too short for the
+   board and the input area. */
+.sudoku-board-area {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+/* Fills the space above the board: header at the top, message centered below it.
+   Top area and input area grow by the same amount, so the board is in the screen center. */
+.sudoku-top-area {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Fills the space below the board and centers the controls and number pad in it. */
+.sudoku-input-area {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.sudoku-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  width: min(100cqw, 100cqh, 480px);
+  height: min(100cqw, 100cqh, 480px);
+  overflow: hidden; /* Clips the corner cell backgrounds to the rounded border. */
+  border: 2px solid var(--sudoku-box-line);
+  border-radius: 8px;
+  background: var(--sudoku-surface);
+}
+
+.sudoku-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--sudoku-line);
+  border-bottom: 1px solid var(--sudoku-line);
+  background: var(--sudoku-surface);
+  color: var(--sudoku-user-text);
+  font-size: min(5.5cqw, 5.5cqh, 26px);
+}
+
+.sudoku-cell:nth-child(9n) {
+  border-right: 0;
+}
+
+.sudoku-cell:nth-child(n + 73) {
+  border-bottom: 0;
+}
+
+.sudoku-cell--box-right {
+  border-right: 2px solid var(--sudoku-box-line);
+}
+
+.sudoku-cell--box-bottom {
+  border-bottom: 2px solid var(--sudoku-box-line);
+}
+
+.sudoku-cell--given {
+  color: var(--sudoku-text);
+  font-weight: 700;
+}
+
+.sudoku-cell--peer {
+  background: var(--sudoku-peer);
+}
+
+.sudoku-cell--same-value {
+  background: var(--sudoku-same-value);
+}
+
+.sudoku-cell--selected {
+  background: var(--sudoku-selected);
+}
+
+/* Conflict: red digit. */
+.sudoku-cell--conflict {
+  color: var(--sudoku-conflict);
+}
+
+/* Check mark (wrong value): orange inner frame and corner dot. Distinct from conflict. */
+.sudoku-cell--wrong {
+  box-shadow: inset 0 0 0 2px var(--sudoku-wrong);
+}
+
+.sudoku-cell--wrong::after {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sudoku-wrong);
+  content: '';
+}
+
+.sudoku-drafts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 1px;
+  color: var(--sudoku-draft);
+  font-size: min(2.3cqw, 2.3cqh, 11px);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.sudoku-draft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Number pad and controls */
+
+.sudoku-pad {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+  width: 100%;
+  max-width: 480px;
+}
+
+/* Round digit button. The width comes from the 9-column grid. */
+.sudoku-pad-button {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.375rem;
+}
+
+.sudoku-controls {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+}
+
+/* Icon-only button in the text color: Back to games, New game, Check, Draft mode and Erase. */
+.sudoku-round-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sudoku-text);
+}
+
+/* Draft mode on: blue icon. */
+.sudoku-round-button--active {
+  color: var(--sudoku-user-text);
+}
+
+/* Light theme control row: wider gap. */
+:root[data-theme='light'] .sudoku-controls {
+  gap: 40px;
+}
+
+.sudoku-control {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sudoku-button);
+  font-size: 1rem;
+}
+
+.sudoku-control--danger {
+  background: var(--sudoku-danger);
+  color: #ffffff;
+}
+
+/* Confirm dialog */
+
+.sudoku-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--sudoku-backdrop);
+}
+
+.sudoku-dialog {
+  width: 100%;
+  max-width: 320px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--sudoku-surface);
+}
+
+.sudoku-dialog-title {
+  margin: 0 0 16px;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.sudoku-dialog-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
