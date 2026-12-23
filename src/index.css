@@ -14,13 +14,11 @@ body,
 :root {
   --app-bg: #111111;
   --app-text: #f5f5f5;
-  --app-button: #2a2a30;
 }
 
 :root[data-theme='light'] {
   --app-bg: #ffffff;
   --app-text: #1c1c1e;
-  --app-button: #f2f2f7;
 }
 
 body {
@@ -57,7 +55,7 @@ body {
   gap: 1rem;
 }
 
-/* Round light/dark toggle on the right of the home title. */
+/* Icon-only light/dark toggle on the right of the home title. */
 .theme-toggle {
   display: flex;
   flex: none;
@@ -68,7 +66,7 @@ body {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--app-button);
+  background: none;
   color: inherit;
   cursor: pointer;
 }

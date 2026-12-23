@@ -19,7 +19,7 @@ export function App({ games }: AppProps) {
           <HomePage games={games} theme={theme} onToggleTheme={toggleTheme} />
         }
       />
-      <Route path="/games/sudoku" element={<SudokuScreen theme={theme} />} />
+      <Route path="/games/sudoku" element={<SudokuScreen />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

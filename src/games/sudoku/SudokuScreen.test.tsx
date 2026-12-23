@@ -1,7 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import type { Theme } from '../../theme/theme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cell, Digit } from './logic/board';
 import { getRowIdx } from './logic/board';
@@ -55,10 +54,10 @@ function getStatus(): HTMLElement {
   return screen.getByRole('status');
 }
 
-function renderScreen(theme: Theme = 'dark') {
+function renderScreen() {
   return render(
     <MemoryRouter>
-      <SudokuScreen theme={theme} createSeed={() => SEED} />
+      <SudokuScreen createSeed={() => SEED} />
     </MemoryRouter>,
   );
 }
@@ -82,11 +81,8 @@ function createAlmostSolvedGame(exceptIdx: number): GameState {
   };
 }
 
-async function startEasyGame(
-  user: ReturnType<typeof userEvent.setup>,
-  theme: Theme = 'dark',
-) {
-  renderScreen(theme);
+async function startEasyGame(user: ReturnType<typeof userEvent.setup>) {
+  renderScreen();
   await user.click(screen.getByRole('button', { name: 'Easy' }));
 }
 
@@ -289,10 +285,10 @@ describe('SudokuScreen: input', () => {
   });
 });
 
-describe('SudokuScreen: light theme', () => {
-  it('uses the minimal Draft mode, Erase and Check buttons', async () => {
+describe('SudokuScreen: control row', () => {
+  it('enters a draft with Draft mode and removes it with Erase', async () => {
     const user = userEvent.setup();
-    await startEasyGame(user, 'light');
+    await startEasyGame(user);
 
     const draftToggle = screen.getByRole('button', { name: 'Draft mode' });
     await user.click(getCell(EMPTY_IDX));
@@ -308,24 +304,6 @@ describe('SudokuScreen: light theme', () => {
     await user.click(screen.getByRole('button', { name: 'Erase' }));
     expect(getCell(EMPTY_IDX).getAttribute('aria-label')).toMatch(/, empty$/);
     expect(screen.getByRole('button', { name: 'Check' })).toBeEnabled();
-  });
-
-  it('shows the eraser icon in the light theme and the trashcan icon in the dark theme', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderScreen('light');
-    await user.click(screen.getByRole('button', { name: 'Easy' }));
-    const lightIconPaths = screen
-      .getByRole('button', { name: 'Erase' })
-      .querySelectorAll('path');
-    unmount();
-
-    renderScreen('dark');
-    const darkIconPaths = screen
-      .getByRole('button', { name: 'Erase' })
-      .querySelectorAll('path');
-
-    expect(lightIconPaths).toHaveLength(2);
-    expect(darkIconPaths).toHaveLength(5);
   });
 });
 

@@ -48,7 +48,7 @@ The app has a dark theme and a light theme. The dark theme is the default. The *
 | `src/theme/themeStore.ts` | `localStorage` I/O under the key `game-hub:theme`: `getThemeSnapshot`, `setTheme`, `subscribeTheme`. |
 | `src/theme/useTheme.ts`   | The theme hook. Reads the store with `useSyncExternalStore` and holds the theme side effects.        |
 
-`App` calls `useTheme` and passes `theme` to the screens as a prop. `HomePage` also gets `onToggleTheme`.
+`App` calls `useTheme` and passes `theme` and `onToggleTheme` to `HomePage` as props. Game screens get the theme from CSS only.
 
 Before paint, `useTheme` sets these values:
 

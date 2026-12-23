@@ -2,10 +2,9 @@
 
 .sudoku-screen {
   --sudoku-bg: #111111;
-  --sudoku-bg-bottom: #1b1b1e;
   --sudoku-surface: #1c1c1f;
-  --sudoku-line: #3a3a40;
-  --sudoku-box-line: #8a8a94;
+  --sudoku-line: #303030;
+  --sudoku-box-line: #3a3a3d;
   --sudoku-text: #f5f5f5;
   --sudoku-user-text: #6cb6ff;
   --sudoku-peer: #26262c;
@@ -14,7 +13,6 @@
   --sudoku-conflict: #ff6b6b;
   --sudoku-wrong: #ff9f43;
   --sudoku-button: #2a2a30;
-  --sudoku-icon: #a0a0aa;
   --sudoku-draft: #a0a0aa;
   --sudoku-danger: #8b2b2b;
   --sudoku-backdrop: rgb(0 0 0 / 60%);
@@ -27,19 +25,15 @@
   height: 100%;
   padding: 8px;
   overflow: hidden;
-  background: linear-gradient(
-    to bottom,
-    var(--sudoku-bg),
-    var(--sudoku-bg-bottom)
-  );
+  background: var(--sudoku-bg);
   color: var(--sudoku-text);
 }
 
 /* Light theme: white page, light highlights, gray box lines. */
 :root[data-theme='light'] .sudoku-screen {
   --sudoku-bg: #ffffff;
-  --sudoku-bg-bottom: #ffffff;
   --sudoku-surface: #ffffff;
+  --sudoku-line: #e5e5ea;
   --sudoku-box-line: #c7c7cc;
   --sudoku-text: #1c1c1e;
   --sudoku-user-text: #0a66e8;
@@ -49,7 +43,6 @@
   --sudoku-conflict: #d70015;
   --sudoku-wrong: #c2410c;
   --sudoku-button: #f2f2f7;
-  --sudoku-icon: #6b6b70;
   --sudoku-draft: #6b6b70;
   --sudoku-danger: #d70015;
   --sudoku-backdrop: rgb(0 0 0 / 30%);
@@ -204,25 +197,6 @@
   font-size: min(5.5cqw, 5.5cqh, 26px);
 }
 
-/* Light theme board: no outer border and no thin cell lines. Only the box lines show. */
-:root[data-theme='light'] .sudoku-board {
-  border: 0;
-  border-radius: 0;
-}
-
-:root[data-theme='light'] .sudoku-cell {
-  border-right: 0;
-  border-bottom: 0;
-}
-
-:root[data-theme='light'] .sudoku-cell.sudoku-cell--box-right {
-  border-right: 2px solid var(--sudoku-box-line);
-}
-
-:root[data-theme='light'] .sudoku-cell.sudoku-cell--box-bottom {
-  border-bottom: 2px solid var(--sudoku-box-line);
-}
-
 .sudoku-cell:nth-child(9n) {
   border-right: 0;
 }
@@ -324,7 +298,7 @@
   max-width: 480px;
 }
 
-/* Round icon button: Back to games, New game, Check, Draft mode and Erase. */
+/* Icon-only button in the text color: Back to games, New game, Check, Draft mode and Erase. */
 .sudoku-round-button {
   display: flex;
   flex: none;
@@ -335,8 +309,8 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--sudoku-button);
-  color: var(--sudoku-icon);
+  background: none;
+  color: var(--sudoku-text);
 }
 
 /* Draft mode on: blue icon. */
@@ -344,17 +318,9 @@
   color: var(--sudoku-user-text);
 }
 
-/* Light theme control row: minimal icon-only buttons with a thin stroke. */
+/* Light theme control row: wider gap. */
 :root[data-theme='light'] .sudoku-controls {
   gap: 40px;
-}
-
-:root[data-theme='light'] .sudoku-controls .sudoku-round-button {
-  background: none;
-}
-
-:root[data-theme='light'] .sudoku-controls svg {
-  stroke-width: 1.6;
 }
 
 .sudoku-control {
