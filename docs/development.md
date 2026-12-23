@@ -48,6 +48,8 @@ To fix lint and format problems automatically, run `npm run lint:fix` and `npm r
 
 To see test coverage, run `npm run test:coverage`. The HTML report goes to `coverage/`.
 
+Each pull request to `main` runs the same checks on GitHub. See [Continuous integration](ci.md).
+
 ## Build for production
 
 ```sh
