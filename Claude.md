@@ -104,7 +104,7 @@ Do not disable lint rules or skip tests to make a check pass.
 
 When developing you must strictly adhere to the following rules:
 
-- Never make any commits
+- Never make any commits (unless explicitly told)
 - Never push pull fetch or otherwise synchronize the repo with the remote
 - Never install any dependencies
 - Never make any assumptions
