@@ -15,6 +15,6 @@ Plan: [plan-takuzu-game.md](plan-takuzu-game.md)
 | 9    | Save format                                 | In review |       |
 | 10   | Storage I/O                                 | In review |       |
 | 11   | Components                                  | In review |       |
-| 12   | Screen, effects hook, CSS, integration test | Pending   |       |
+| 12   | Screen, effects hook, CSS, integration test | In review |       |
 | 13   | Icon, registry, route                       | Pending   |       |
 | 14   | Docs                                        | Pending   |       |
