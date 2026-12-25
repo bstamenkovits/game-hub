@@ -10,7 +10,7 @@ Plan: [plan-takuzu-game.md](plan-takuzu-game.md)
 | 4    | Rule checks                                 | In review |       |
 | 5    | Solvers                                     | In review |       |
 | 6    | Generator                                   | In review |       |
-| 7    | Messages                                    | Pending   |       |
+| 7    | Messages                                    | In review |       |
 | 8    | Game reducer                                | Pending   |       |
 | 9    | Save format                                 | Pending   |       |
 | 10   | Storage I/O                                 | Pending   |       |
