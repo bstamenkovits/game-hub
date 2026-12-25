@@ -3,13 +3,14 @@
 .takuzu-screen {
   --takuzu-bg: #111111;
   --takuzu-surface: #1c1c1f;
-  --takuzu-empty: #2a2a30;
-  --takuzu-grid-line: #3a3a42;
+  --takuzu-empty: #2c2c2e;
+  --takuzu-given: #3a3a3c;
+  --takuzu-grid-line: #1a1a1a;
   --takuzu-text: #f5f5f5;
   --takuzu-accent: #6cb6ff;
-  --takuzu-blue: #8ec5ff;
-  --takuzu-green: #8ee0b0;
-  --takuzu-rule-break: #ff9f43;
+  --takuzu-ring: #5ac8e0;
+  --takuzu-dot: #f5a623;
+  --takuzu-rule-break: #6e2a2e;
   --takuzu-button: #2a2a30;
   --takuzu-selected: #3f5f91;
   --takuzu-danger: #8b2b2b;
@@ -27,17 +28,18 @@
   color: var(--takuzu-text);
 }
 
-/* Light theme: white page, slightly darker tiles so they stand out on white. */
+/* Light theme: white page, light gray cells. */
 :root[data-theme='light'] .takuzu-screen {
   --takuzu-bg: #ffffff;
   --takuzu-surface: #ffffff;
   --takuzu-empty: #f2f2f7;
-  --takuzu-grid-line: #dcdce2;
+  --takuzu-given: #e2e2ea;
+  --takuzu-grid-line: #d4d4dc;
   --takuzu-text: #1c1c1e;
   --takuzu-accent: #0a66e8;
-  --takuzu-blue: #7db8f5;
-  --takuzu-green: #7fd3a1;
-  --takuzu-rule-break: #c2410c;
+  --takuzu-ring: #1f9fd0;
+  --takuzu-dot: #f0a020;
+  --takuzu-rule-break: #f6c9cb;
   --takuzu-button: #f2f2f7;
   --takuzu-selected: #b9d3fa;
   --takuzu-danger: #d70015;
@@ -186,7 +188,7 @@
   height: min(100cqw, 100cqh, 480px);
 }
 
-/* Empty cell: a square in the empty color. The tile covers it. */
+/* Cell: a square in the empty color. The symbol sits in its center. */
 .takuzu-cell {
   position: relative;
   display: flex;
@@ -204,30 +206,37 @@
   opacity: 1;
 }
 
-/* Rule break: orange inner frame. */
+/* Given cell: lighter background. Givens and player symbols have the same size. */
+.takuzu-cell--given {
+  background: var(--takuzu-given);
+}
+
+/* Rule break: red background. Comes after --given, so it wins on a given cell. */
 .takuzu-cell--rule-break {
-  box-shadow: inset 0 0 0 3px var(--takuzu-rule-break);
+  background: var(--takuzu-rule-break);
 }
 
-/* Player tiles are slightly smaller than givens and rounded. Givens fill the cell. */
+/* Symbol: a circle in the cell center. */
 .takuzu-tile {
-  width: 78%;
-  height: 78%;
-  border-radius: 18%;
+  width: 60%;
+  height: 60%;
+  border-radius: 50%;
 }
 
-.takuzu-tile--given {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-}
-
+/* 'blue' tile: outlined ring. The gradient scales the ring width with the cell. */
 .takuzu-tile--blue {
-  background: var(--takuzu-blue);
+  background: radial-gradient(
+    closest-side,
+    transparent 66%,
+    var(--takuzu-ring) 69%,
+    var(--takuzu-ring) 97%,
+    transparent 100%
+  );
 }
 
+/* 'green' tile: filled dot. */
 .takuzu-tile--green {
-  background: var(--takuzu-green);
+  background: var(--takuzu-dot);
 }
 
 .takuzu-tile--empty {

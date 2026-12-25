@@ -104,24 +104,27 @@ From top to bottom:
 3. Board: square, at most 480 px wide, in the vertical center of the screen.
 4. An empty area below the board. It has the same height as the area above the board, so the board stays in the vertical center.
 
-The board is one square with rounded corners and no outer border. 1 px grid lines separate the cells. Each cell is a square. An empty cell shows the empty color. A given tile fills its cell. A player tile is smaller (78% of the cell) and has rounded corners, so the player can tell givens from their own tiles.
+The board is one square with rounded corners and no outer border. 1 px grid lines separate the cells. Each cell is a square in the empty color. A given cell has a lighter background. A cell that breaks a rule has a red background, also on a given cell.
+
+A tile is a circle in the cell center, 60% of the cell. A `blue` tile shows as an outlined ring. A `green` tile shows as a filled orange dot. Givens and player tiles have the same size. The tile values in the logic stay `blue` and `green`.
 
 ### Colors
 
 | Part       | Dark theme | Light theme |
 | ---------- | ---------- | ----------- |
 | Background | `#111111`  | `#ffffff`   |
-| Empty cell | `#2a2a30`  | `#f2f2f7`   |
-| Grid line  | `#3a3a42`  | `#dcdce2`   |
-| Blue tile  | `#8ec5ff`  | `#7db8f5`   |
-| Green tile | `#8ee0b0`  | `#7fd3a1`   |
-| Rule break | `#ff9f43`  | `#c2410c`   |
+| Empty cell | `#2c2c2e`  | `#f2f2f7`   |
+| Given cell | `#3a3a3c`  | `#e2e2ea`   |
+| Grid line  | `#1a1a1a`  | `#d4d4dc`   |
+| Ring       | `#5ac8e0`  | `#1f9fd0`   |
+| Dot        | `#f5a623`  | `#f0a020`   |
+| Rule break | `#6e2a2e`  | `#f6c9cb`   |
 
 The app theme comes from the home page toggle. See [Theme](architecture.md#theme).
 
 ### Rule check
 
-The board checks the rules live. There is no **Check** button. On every render, `TakuzuBoard` calls `findRuleBreakIdxs` on the merged board and marks each cell that breaks a rule with an orange inner frame. The marks are not stored in the state.
+The board checks the rules live. There is no **Check** button. On every render, `TakuzuBoard` calls `findRuleBreakIdxs` on the merged board and gives each cell that breaks a rule a red background. The marks are not stored in the state.
 
 `findRuleBreakIdxs` marks these cells:
 

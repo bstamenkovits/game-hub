@@ -31,18 +31,18 @@ function createCellLabel(props: TakuzuCellProps): string {
 
 function createCellClassName(props: TakuzuCellProps): string {
   const classNames = ['takuzu-cell'];
+  if (props.isGiven) {
+    classNames.push('takuzu-cell--given');
+  }
   if (props.isRuleBreak) {
     classNames.push('takuzu-cell--rule-break');
   }
   return classNames.join(' ');
 }
 
+/** 'blue' shows as a ring, 'green' as a dot. */
 function createTileClassName(props: TakuzuCellProps): string {
-  const classNames = ['takuzu-tile', `takuzu-tile--${props.value ?? 'empty'}`];
-  if (props.isGiven) {
-    classNames.push('takuzu-tile--given');
-  }
-  return classNames.join(' ');
+  return `takuzu-tile takuzu-tile--${props.value ?? 'empty'}`;
 }
 
 /** One cell. A tap cycles empty → blue → green → empty. Givens cannot change. */

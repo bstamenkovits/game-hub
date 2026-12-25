@@ -224,16 +224,16 @@ describe('TakuzuScreen: board', () => {
     expect(getCell(GIVEN_IDX)).toHaveAttribute('aria-label', nameBefore);
   });
 
-  it('shows given tiles full size and player tiles smaller', async () => {
+  it('marks given cells, not player cells, as given', async () => {
     const user = userEvent.setup();
     await startEasyGame(user);
     await user.click(getCell(EMPTY_IDX));
 
-    const givenTile = getCell(GIVEN_IDX).querySelector('.takuzu-tile');
-    const playerTile = getCell(EMPTY_IDX).querySelector('.takuzu-tile');
-    expect(givenTile).toHaveClass('takuzu-tile--given');
-    expect(playerTile).not.toHaveClass('takuzu-tile--given');
-    expect(playerTile).toHaveClass('takuzu-tile--blue');
+    expect(getCell(GIVEN_IDX)).toHaveClass('takuzu-cell--given');
+    expect(getCell(EMPTY_IDX)).not.toHaveClass('takuzu-cell--given');
+    expect(getCell(EMPTY_IDX).querySelector('.takuzu-tile')).toHaveClass(
+      'takuzu-tile--blue',
+    );
   });
 });
 
