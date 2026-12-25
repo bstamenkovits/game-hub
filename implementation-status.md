@@ -12,7 +12,7 @@ Plan: [plan-takuzu-game.md](plan-takuzu-game.md)
 | 6    | Generator                                   | In review |       |
 | 7    | Messages                                    | In review |       |
 | 8    | Game reducer                                | In review |       |
-| 9    | Save format                                 | Pending   |       |
+| 9    | Save format                                 | In review |       |
 | 10   | Storage I/O                                 | Pending   |       |
 | 11   | Components                                  | Pending   |       |
 | 12   | Screen, effects hook, CSS, integration test | Pending   |       |
