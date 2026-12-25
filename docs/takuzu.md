@@ -105,7 +105,7 @@ From top to bottom:
 3. Board: square, at most 480 px wide, in the vertical center of the screen.
 4. The round **Check** button (checkmark icon), centered below the board.
 
-Each cell is a rounded square. An empty cell shows the empty color. A given tile fills its cell. A player tile is smaller (78% of the cell), so the player can tell givens from their own tiles.
+The board is one square with rounded corners and no outer border. 1 px grid lines separate the cells. Each cell is a square. An empty cell shows the empty color. A given tile fills its cell. A player tile is smaller (78% of the cell) and has rounded corners, so the player can tell givens from their own tiles.
 
 ### Colors
 
@@ -113,6 +113,7 @@ Each cell is a rounded square. An empty cell shows the empty color. A given tile
 | ---------- | ---------- | ----------- |
 | Background | `#111111`  | `#ffffff`   |
 | Empty cell | `#2a2a30`  | `#f2f2f7`   |
+| Grid line  | `#3a3a42`  | `#dcdce2`   |
 | Blue tile  | `#8ec5ff`  | `#7db8f5`   |
 | Green tile | `#8ee0b0`  | `#7fd3a1`   |
 | Check mark | `#ff9f43`  | `#c2410c`   |
