@@ -1,14 +1,6 @@
 import { createEmptyGrid, type Cell, type Grid, type Size } from './board';
-import { findRuleBreakIdxs, isBoardSolved, mergeBoard } from './checks';
+import { isBoardSolved, mergeBoard } from './checks';
 import { generatePuzzle, type Level } from './generate';
-import { FUN_MESSAGES, SOLVED_MESSAGE } from './messages';
-import { getRandomInt } from './rng';
-
-/** `id` changes on every new message, so a repeated message restarts its hide timer. */
-export interface Message {
-  readonly text: string;
-  readonly id: number;
-}
 
 export interface GameState {
   readonly size: Size;
@@ -16,12 +8,8 @@ export interface GameState {
   readonly givens: Grid;
   /** Player values. null on every given cell. */
   readonly values: Grid;
-  /** Indices of cells marked by the last check, ascending. */
-  readonly checkMarks: readonly number[];
   readonly solved: boolean;
-  readonly message: Message | null;
   readonly confirmOpen: boolean;
-  readonly rng: number;
 }
 
 export type TakuzuState =
@@ -37,8 +25,6 @@ export type TakuzuAction =
   | { readonly type: 'pickLevel'; readonly level: Level }
   | { readonly type: 'start'; readonly seed: number }
   | { readonly type: 'tapCell'; readonly cellIdx: number }
-  | { readonly type: 'check' }
-  | { readonly type: 'hideMessage' }
   | { readonly type: 'requestNewGame' }
   | { readonly type: 'confirmNewGame' }
   | { readonly type: 'cancelNewGame' };
@@ -58,11 +44,8 @@ export function createGame(size: Size, level: Level, seed: number): GameState {
     level,
     givens: puzzle.givens,
     values: createEmptyGrid(size),
-    checkMarks: [],
     solved: false,
-    message: null,
     confirmOpen: false,
-    rng: puzzle.rngState,
   };
 }
 
@@ -75,19 +58,6 @@ function getNextCell(cell: Cell): Cell {
   if (cell === null) return 'blue';
   if (cell === 'blue') return 'green';
   return null;
-}
-
-function createNextMessage(game: GameState, text: string): Message {
-  return { text, id: (game.message?.id ?? 0) + 1 };
-}
-
-function solveGame(game: GameState): GameState {
-  return {
-    ...game,
-    solved: true,
-    checkMarks: [],
-    message: createNextMessage(game, SOLVED_MESSAGE),
-  };
 }
 
 function tapCell(game: GameState, cellIdx: number): GameState {
@@ -103,36 +73,10 @@ function tapCell(game: GameState, cellIdx: number): GameState {
   const values = game.values.map((value, valueIdx) =>
     valueIdx === cellIdx ? getNextCell(value) : value,
   );
-  const nextGame: GameState = {
-    ...game,
-    values,
-    checkMarks: game.checkMarks.includes(cellIdx)
-      ? game.checkMarks.filter((markIdx) => markIdx !== cellIdx)
-      : game.checkMarks,
-  };
-  return isBoardSolved(mergeBoard(game.givens, values), game.size)
-    ? solveGame(nextGame)
-    : nextGame;
-}
-
-function checkBoard(game: GameState): GameState {
-  if (game.solved) {
-    return game;
-  }
-  const board = mergeBoard(game.givens, game.values);
-  if (isBoardSolved(board, game.size)) {
-    return solveGame(game);
-  }
-  const breakIdxs = findRuleBreakIdxs(board, game.size);
-  if (breakIdxs.length > 0) {
-    return { ...game, checkMarks: breakIdxs, message: null };
-  }
-  const messagePick = getRandomInt(game.rng, FUN_MESSAGES.length);
   return {
     ...game,
-    checkMarks: [],
-    message: createNextMessage(game, FUN_MESSAGES[messagePick.value] ?? ''),
-    rng: messagePick.state,
+    values,
+    solved: isBoardSolved(mergeBoard(game.givens, values), game.size),
   };
 }
 
@@ -173,12 +117,6 @@ function reduceGame(
       return state;
     case 'tapCell':
       nextGame = tapCell(game, action.cellIdx);
-      break;
-    case 'check':
-      nextGame = checkBoard(game);
-      break;
-    case 'hideMessage':
-      nextGame = game.message === null ? game : { ...game, message: null };
       break;
     case 'requestNewGame':
       if (game.solved || !hasPlayerInput(game)) {

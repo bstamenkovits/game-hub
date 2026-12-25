@@ -1,15 +1,16 @@
 import { getCellCount, isSize, type Cell, type Grid, type Size } from './board';
-import { findRuleBreakIdxs } from './checks';
+import { findRuleBreakIdxs, isBoardSolved, mergeBoard } from './checks';
 import type { GameState } from './game';
 import { LEVELS, type Level } from './generate';
 
 /**
  * Save formats for `localStorage`.
- * Game save: not saved are the confirm dialog and the message. A solved game is never saved.
+ * Game save: the confirm dialog is not saved. A solved game is never saved.
+ * Version 2 removed `checkMarks` and `rng`. Version 1 saves are discarded.
  * Settings: the size and level of the last started game.
  */
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SETTINGS_VERSION = 1;
 
 export interface TakuzuSave {
@@ -18,8 +19,6 @@ export interface TakuzuSave {
   readonly level: Level;
   readonly givens: readonly Cell[];
   readonly values: readonly Cell[];
-  readonly checkMarks: readonly number[];
-  readonly rng: number;
 }
 
 export interface TakuzuSettings {
@@ -39,8 +38,6 @@ export function createSave(game: GameState): TakuzuSave {
     level: game.level,
     givens: game.givens,
     values: game.values,
-    checkMarks: game.checkMarks,
-    rng: game.rng,
   };
 }
 
@@ -69,21 +66,6 @@ function isGrid(value: unknown, size: Size): value is Grid {
   );
 }
 
-/** True when `value` is a list of integers in [0, max], strictly ascending. */
-function isAscendingIdxs(value: unknown, max: number): value is number[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (element, elementIdx) =>
-        typeof element === 'number' &&
-        Number.isInteger(element) &&
-        element >= 0 &&
-        element <= max &&
-        (elementIdx === 0 || element > (value[elementIdx - 1] as number)),
-    )
-  );
-}
-
 function hasNoValueOnGiven(givens: Grid, values: Grid): boolean {
   return givens.every(
     (given, cellIdx) => given === null || values[cellIdx] === null,
@@ -98,15 +80,12 @@ export function parseSave(data: unknown): GameState | null {
   if (!isRecord(data) || data['version'] !== SAVE_VERSION) {
     return null;
   }
-  const { size, level, givens, values, checkMarks, rng } = data;
+  const { size, level, givens, values } = data;
   if (
     !isSize(size) ||
     !isLevel(level) ||
     !isGrid(givens, size) ||
-    !isGrid(values, size) ||
-    !isAscendingIdxs(checkMarks, getCellCount(size) - 1) ||
-    typeof rng !== 'number' ||
-    !Number.isSafeInteger(rng)
+    !isGrid(values, size)
   ) {
     return null;
   }
@@ -121,11 +100,8 @@ export function parseSave(data: unknown): GameState | null {
     level,
     givens,
     values,
-    checkMarks,
-    solved: false,
-    message: null,
+    solved: isBoardSolved(mergeBoard(givens, values), size),
     confirmOpen: false,
-    rng,
   };
 }
 

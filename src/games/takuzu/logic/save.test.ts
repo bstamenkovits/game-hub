@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyGrid, type Cell, type Grid } from './board';
 import type { GameState } from './game';
+import { generatePuzzle } from './generate';
 import {
   SAVE_VERSION,
   SETTINGS_VERSION,
@@ -41,11 +42,8 @@ const GAME: GameState = {
   values: createEmptyGrid(6).map((value, cellIdx) =>
     cellIdx === EMPTY_IDX ? 'green' : value,
   ),
-  checkMarks: [EMPTY_IDX],
   solved: false,
-  message: { text: 'hello', id: 3 },
   confirmOpen: true,
-  rng: 987,
 };
 
 function createSaveData(overrides: Record<string, unknown> = {}): unknown {
@@ -53,15 +51,13 @@ function createSaveData(overrides: Record<string, unknown> = {}): unknown {
 }
 
 describe('createSave', () => {
-  it('stores the game fields without solution, message or dialog', () => {
+  it('stores the game fields without solution or dialog', () => {
     expect(createSave(GAME)).toEqual({
       version: SAVE_VERSION,
       size: 6,
       level: 'hard',
       givens: GAME.givens,
       values: GAME.values,
-      checkMarks: [EMPTY_IDX],
-      rng: 987,
     });
   });
 });
@@ -70,9 +66,18 @@ describe('parseSave', () => {
   it('round-trips through JSON and resets transient fields', () => {
     expect(parseSave(createSaveData())).toEqual({
       ...GAME,
-      message: null,
       confirmOpen: false,
     });
+  });
+
+  it('marks a valid full board as solved', () => {
+    const puzzle = generatePuzzle(6, 'easy', 1);
+    const values = puzzle.solution.map((cell, cellIdx) =>
+      puzzle.givens[cellIdx] === null ? cell : null,
+    );
+    const data = createSaveData({ givens: puzzle.givens, values });
+
+    expect(parseSave(data)?.solved).toBe(true);
   });
 
   it.each([
@@ -84,16 +89,13 @@ describe('parseSave', () => {
   });
 
   it.each([
-    ['another version', { version: 2 }],
+    ['version 1', { version: 1 }],
+    ['another version', { version: 3 }],
     ['an unsupported size', { size: 7 }],
     ['an unknown level', { level: 'expert' }],
     ['givens of the wrong length', { givens: [null] }],
     ['values of the wrong length', { values: createEmptyGrid(8) }],
     ['an unknown cell value', { values: [1, ...createEmptyGrid(6).slice(1)] }],
-    ['check marks out of range', { checkMarks: [36] }],
-    ['check marks not ascending', { checkMarks: [3, 2] }],
-    ['a non-integer rng', { rng: 1.5 }],
-    ['a missing rng', { rng: undefined }],
   ])('rejects %s', (_, overrides) => {
     expect(parseSave(createSaveData(overrides))).toBeNull();
   });

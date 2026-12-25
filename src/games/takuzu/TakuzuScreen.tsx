@@ -1,6 +1,5 @@
 import { useReducer } from 'react';
 import { Link } from 'react-router';
-import { CheckButton } from './components/CheckButton';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ChevronLeftIcon, PlusIcon } from './components/icons';
 import { TakuzuBoard } from './components/TakuzuBoard';
@@ -16,6 +15,7 @@ import {
   reduceTakuzu,
   type TakuzuState,
 } from './logic/game';
+import { SOLVED_MESSAGE } from './logic/messages';
 import { loadSave, loadSettings } from './storage';
 import { useTakuzuEffects } from './useTakuzuEffects';
 import './takuzu.css';
@@ -50,7 +50,7 @@ export function TakuzuScreen({
   createSeed = createRandomSeed,
 }: TakuzuScreenProps) {
   const [state, dispatch] = useReducer(reduceTakuzu, undefined, initFromSave);
-  useTakuzuEffects(state, dispatch);
+  useTakuzuEffects(state);
 
   if (state.screen === 'picker') {
     return (
@@ -99,15 +99,13 @@ export function TakuzuScreen({
           </button>
         </header>
         <p className="takuzu-message" role="status">
-          {game.message?.text ?? ''}
+          {game.solved ? SOLVED_MESSAGE : ''}
         </p>
       </div>
       <div className="takuzu-board-area">
         <TakuzuBoard game={game} dispatch={dispatch} />
       </div>
-      <div className="takuzu-input-area">
-        <CheckButton disabled={game.solved} dispatch={dispatch} />
-      </div>
+      <div className="takuzu-bottom-area" />
       {game.confirmOpen && <ConfirmDialog dispatch={dispatch} />}
     </main>
   );

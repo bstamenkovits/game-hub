@@ -13,14 +13,6 @@ const ICON_PROPS = {
   focusable: false,
 } as const;
 
-export function CheckIcon() {
-  return (
-    <svg {...ICON_PROPS}>
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
 export function ChevronLeftIcon() {
   return (
     <svg {...ICON_PROPS}>

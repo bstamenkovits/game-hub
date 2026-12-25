@@ -8,7 +8,7 @@ export interface TakuzuCellProps {
   /** Given or player value. null when empty. */
   readonly value: Cell;
   readonly isGiven: boolean;
-  /** Marked by the last check. */
+  /** Breaks a rule on the current board. */
   readonly isRuleBreak: boolean;
   readonly isLocked: boolean;
   readonly dispatch: Dispatch<TakuzuAction>;

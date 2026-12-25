@@ -11,7 +11,6 @@ import {
   type TakuzuAction,
   type TakuzuState,
 } from './game';
-import { FUN_MESSAGES, SOLVED_MESSAGE } from './messages';
 
 /** `b` = blue, `g` = green, `.` = empty. Whitespace is ignored. */
 function parseGrid(text: string): Grid {
@@ -65,11 +64,8 @@ function createTestGame(overrides: Partial<GameState> = {}): GameState {
     level: 'easy',
     givens: GIVENS,
     values: createEmptyGrid(6),
-    checkMarks: [],
     solved: false,
-    message: null,
     confirmOpen: false,
-    rng: 12345,
     ...overrides,
   };
 }
@@ -98,11 +94,6 @@ function getValuesWithout(cellIdx: number): Grid {
     valueIdx === cellIdx ? null : value,
   );
 }
-
-/** Empty values with blue at EMPTY_IDX and OTHER_EMPTY_IDX: row 0 becomes `bbbb..`. */
-const RUN_VALUES: Grid = createEmptyGrid(6).map((value, cellIdx) =>
-  cellIdx === EMPTY_IDX || cellIdx === OTHER_EMPTY_IDX ? 'blue' : value,
-);
 
 describe('picker', () => {
   const picker = freezeDeep(createPickerState(DEFAULT_SIZE, DEFAULT_LEVEL));
@@ -139,9 +130,7 @@ describe('picker', () => {
     expect(game.level).toBe('medium');
     expect(game.givens).toHaveLength(64);
     expect(game.values.every((value) => value === null)).toBe(true);
-    expect(game.checkMarks).toEqual([]);
     expect(game.solved).toBe(false);
-    expect(game.message).toBeNull();
     expect(game.confirmOpen).toBe(false);
     expect(game).not.toHaveProperty('solution');
   });
@@ -154,7 +143,6 @@ describe('picker', () => {
 
   it('ignores game actions', () => {
     expect(reduceTakuzu(picker, { type: 'tapCell', cellIdx: 0 })).toBe(picker);
-    expect(reduceTakuzu(picker, { type: 'check' })).toBe(picker);
   });
 });
 
@@ -192,17 +180,6 @@ describe('tapCell', () => {
     expect(reduceTakuzu(state, { type: 'tapCell', cellIdx })).toBe(state);
   });
 
-  it('clears the check mark of the tapped cell only', () => {
-    const state = createGameState({
-      checkMarks: [EMPTY_IDX, OTHER_EMPTY_IDX],
-    });
-    const game = getGame(
-      reduceTakuzu(state, { type: 'tapCell', cellIdx: EMPTY_IDX }),
-    );
-
-    expect(game.checkMarks).toEqual([OTHER_EMPTY_IDX]);
-  });
-
   it('solves the game when the last cell makes a valid full board', () => {
     const state = createGameState({ values: getValuesWithout(EMPTY_IDX) });
     const game = getGame(
@@ -210,23 +187,9 @@ describe('tapCell', () => {
     );
 
     expect(game.solved).toBe(true);
-    expect(game.checkMarks).toEqual([]);
-    expect(game.message?.text).toBe(SOLVED_MESSAGE);
   });
 
-  it('replaces a fun message with "Solved" and a new id', () => {
-    const state = createGameState({
-      values: getValuesWithout(EMPTY_IDX),
-      message: { text: FUN_MESSAGES[0] ?? '', id: 4 },
-    });
-    const game = getGame(
-      reduceTakuzu(state, { type: 'tapCell', cellIdx: EMPTY_IDX }),
-    );
-
-    expect(game.message).toEqual({ text: SOLVED_MESSAGE, id: 5 });
-  });
-
-  it('does not solve a full board with a rule break and shows no message', () => {
+  it('does not solve a full board with a rule break', () => {
     // Blue where green belongs at OTHER_EMPTY_IDX: the full board breaks a rule.
     const values = getValuesWithout(EMPTY_IDX).map((value, cellIdx) =>
       cellIdx === OTHER_EMPTY_IDX ? 'blue' : value,
@@ -239,8 +202,6 @@ describe('tapCell', () => {
     );
 
     expect(game.solved).toBe(false);
-    expect(game.message).toBeNull();
-    expect(game.checkMarks).toEqual([]);
   });
 
   it('is locked after a win', () => {
@@ -249,96 +210,6 @@ describe('tapCell', () => {
     expect(reduceTakuzu(state, { type: 'tapCell', cellIdx: EMPTY_IDX })).toBe(
       state,
     );
-  });
-});
-
-describe('check', () => {
-  it('marks rule breaks and shows no message', () => {
-    // Row 0: givens b at 0 and 3, player b at 1 and 2 → four blue in a row.
-    const state = createGameState({
-      values: RUN_VALUES,
-      message: { text: 'old', id: 1 },
-    });
-    const game = getGame(reduceTakuzu(state, { type: 'check' }));
-
-    expect(game.checkMarks).toEqual([0, 1, 2, 3]);
-    expect(game.message).toBeNull();
-  });
-
-  it('does not mark a wrong cell that breaks no rule', () => {
-    // Solution at EMPTY_IDX is blue. Green there breaks no rule yet.
-    const values = createEmptyGrid(6).map((value, cellIdx) =>
-      cellIdx === EMPTY_IDX ? 'green' : value,
-    );
-    const game = getGame(
-      reduceTakuzu(createGameState({ values }), { type: 'check' }),
-    );
-
-    expect(game.checkMarks).toEqual([]);
-  });
-
-  it('shows a fun message from the seeded RNG when nothing breaks a rule', () => {
-    const state = createGameState();
-    const first = getGame(reduceTakuzu(state, { type: 'check' }));
-    const again = getGame(reduceTakuzu(state, { type: 'check' }));
-
-    expect(FUN_MESSAGES).toContain(first.message?.text);
-    expect(first.message).toEqual(again.message);
-    expect(first.rng).not.toBe(12345);
-  });
-
-  it('gives each message a new id', () => {
-    const game = getGame(
-      applyActions(createGameState(), [{ type: 'check' }, { type: 'check' }]),
-    );
-
-    expect(game.message?.id).toBe(2);
-  });
-
-  it('replaces the marks on the next check', () => {
-    const game = getGame(
-      applyActions(createGameState({ values: RUN_VALUES }), [
-        { type: 'check' },
-        { type: 'tapCell', cellIdx: OTHER_EMPTY_IDX },
-        { type: 'check' },
-      ]),
-    );
-
-    // OTHER_EMPTY_IDX is now green: no rule break is left.
-    expect(game.checkMarks).toEqual([]);
-  });
-
-  it('solves a valid full board (for example from a save)', () => {
-    const game = getGame(
-      reduceTakuzu(createGameState({ values: SOLVED_VALUES }), {
-        type: 'check',
-      }),
-    );
-
-    expect(game.solved).toBe(true);
-    expect(game.message?.text).toBe(SOLVED_MESSAGE);
-  });
-
-  it('does nothing after a win', () => {
-    const state = createGameState({ values: SOLVED_VALUES, solved: true });
-
-    expect(reduceTakuzu(state, { type: 'check' })).toBe(state);
-  });
-});
-
-describe('hideMessage', () => {
-  it('clears the message', () => {
-    const state = createGameState({ message: { text: 'x', id: 1 } });
-
-    expect(
-      getGame(reduceTakuzu(state, { type: 'hideMessage' })).message,
-    ).toBeNull();
-  });
-
-  it('returns the same state without a message', () => {
-    const state = createGameState();
-
-    expect(reduceTakuzu(state, { type: 'hideMessage' })).toBe(state);
   });
 });
 

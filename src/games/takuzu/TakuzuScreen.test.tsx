@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,11 +6,10 @@ import type { Cell, Grid, Tile } from './logic/board';
 import { findRuleBreakIdxs } from './logic/checks';
 import { createGame, type GameState } from './logic/game';
 import { generatePuzzle } from './logic/generate';
-import { FUN_MESSAGES, SOLVED_MESSAGE } from './logic/messages';
+import { SOLVED_MESSAGE } from './logic/messages';
 import { createSave, createSettings, parseSave } from './logic/save';
 import { SAVE_KEY, SETTINGS_KEY } from './storage';
 import { TakuzuScreen } from './TakuzuScreen';
-import { MESSAGE_HIDE_MS } from './useTakuzuEffects';
 
 const SEED = 20241225;
 
@@ -205,13 +204,14 @@ describe('TakuzuScreen: board', () => {
     const user = userEvent.setup();
     await startEasyGame(user);
 
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, empty$/);
+    // A live rule break can add ", rule break" after the value.
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, empty(,|$)/);
     await user.click(getCell(EMPTY_IDX));
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, blue$/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, blue(,|$)/);
     await user.click(getCell(EMPTY_IDX));
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, green$/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, green(,|$)/);
     await user.click(getCell(EMPTY_IDX));
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, empty$/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, empty(,|$)/);
   });
 
   it('does not change a given', async () => {
@@ -237,53 +237,69 @@ describe('TakuzuScreen: board', () => {
   });
 });
 
-describe('TakuzuScreen: check', () => {
-  it('shows a fun message when nothing breaks a rule', async () => {
+describe('TakuzuScreen: live rule check', () => {
+  it('has no Check button', async () => {
     const user = userEvent.setup();
     await startEasyGame(user);
 
-    await user.click(screen.getByRole('button', { name: 'Check' }));
-
-    expect(FUN_MESSAGES).toContain(getStatus().textContent);
+    expect(
+      screen.queryByRole('button', { name: 'Check' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('marks rule breaks with no message, and a tap clears the mark', async () => {
+  it('marks rule breaks on load, with no message', () => {
     // Fill every empty cell with blue: rows get too many blue.
     const values = EASY_GAME.givens.map<Cell>((given) =>
       given === null ? 'blue' : null,
     );
     writeSaveFor({ ...EASY_GAME, values });
-    const user = userEvent.setup();
     renderScreen();
 
-    await user.click(screen.getByRole('button', { name: 'Check' }));
-
-    const markedCells = screen.getAllByRole('button', { name: /rule break/ });
-    expect(markedCells.length).toBeGreaterThan(0);
-    expect(getStatus()).toHaveTextContent('');
+    expect(
+      screen.getAllByRole('button', { name: /rule break/ }).length,
+    ).toBeGreaterThan(0);
     expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/rule break/);
+    expect(getStatus()).toHaveTextContent('');
+  });
 
-    await user.click(getCell(EMPTY_IDX));
+  it('marks a rule break right after a tap and clears it when fixed', async () => {
+    // Every empty cell solved except GREEN_IDX.
+    writeSaveFor(createAlmostSolvedGame(GREEN_IDX));
+    const user = userEvent.setup();
+    renderScreen();
+    expect(
+      screen.queryAllByRole('button', { name: /rule break/ }),
+    ).toHaveLength(0);
 
-    expect(getCell(EMPTY_IDX)).not.toHaveAccessibleName(/rule break/);
+    // One tap gives blue where green belongs: its row has too many blue.
+    await user.click(getCell(GREEN_IDX));
+
+    expect(getCell(GREEN_IDX)).toHaveAccessibleName(/rule break/);
+    expect(getCell(GREEN_IDX)).toHaveClass('takuzu-cell--rule-break');
+
+    // Second tap gives green: the mark goes away.
+    await user.click(getCell(GREEN_IDX));
+
+    expect(
+      screen.queryAllByRole('button', { name: /rule break/ }),
+    ).toHaveLength(0);
   });
 
   it('does not mark a wrong tile that breaks no rule', async () => {
     const user = userEvent.setup();
     await startEasyGame(user);
-    await tapCell(user, QUIET_WRONG_IDX, getTapCount(QUIET_WRONG_TILE));
 
-    await user.click(screen.getByRole('button', { name: 'Check' }));
+    await tapCell(user, QUIET_WRONG_IDX, getTapCount(QUIET_WRONG_TILE));
 
     expect(
       screen.queryAllByRole('button', { name: /rule break/ }),
     ).toHaveLength(0);
-    expect(FUN_MESSAGES).toContain(getStatus().textContent);
+    expect(getStatus()).toHaveTextContent('');
   });
 });
 
 describe('TakuzuScreen: win', () => {
-  it('solves automatically, locks the board and Check, and clears the save', async () => {
+  it('solves automatically, locks the board and clears the save', async () => {
     writeSaveFor(createAlmostSolvedGame(EMPTY_IDX));
     const user = userEvent.setup();
     renderScreen();
@@ -292,7 +308,6 @@ describe('TakuzuScreen: win', () => {
 
     expect(getStatus()).toHaveTextContent(SOLVED_MESSAGE);
     expect(getCell(EMPTY_IDX)).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled();
     expect(window.localStorage.getItem(SAVE_KEY)).toBeNull();
   });
 
@@ -306,55 +321,7 @@ describe('TakuzuScreen: win', () => {
 
     expect(getStatus()).toHaveTextContent('');
     expect(getCell(GREEN_IDX)).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Check' })).toBeEnabled();
-  });
-});
-
-describe('TakuzuScreen: message timer', () => {
-  beforeEach(() => {
-    // Testing Library waits on setTimeout(0) between steps and does not detect
-    // Vitest fake timers. shouldAdvanceTime lets those waits finish.
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-  });
-
-  function setupUser() {
-    return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  }
-
-  it('hides a message after 5 s', async () => {
-    const user = setupUser();
-    await startEasyGame(user);
-
-    await user.click(screen.getByRole('button', { name: 'Check' }));
-    expect(getStatus().textContent).not.toBe('');
-
-    act(() => {
-      vi.advanceTimersByTime(MESSAGE_HIDE_MS - 100);
-    });
-    expect(getStatus().textContent).not.toBe('');
-
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(getStatus()).toHaveTextContent('');
-  });
-
-  it('keeps "Solved" when the win comes within 5 s of a fun message', async () => {
-    writeSaveFor(createAlmostSolvedGame(EMPTY_IDX));
-    const user = setupUser();
-    renderScreen();
-
-    await user.click(screen.getByRole('button', { name: 'Check' }));
-    expect(FUN_MESSAGES).toContain(getStatus().textContent);
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-    await tapCell(user, EMPTY_IDX, getTapCount(CORRECT_TILE));
-    act(() => {
-      vi.advanceTimersByTime(MESSAGE_HIDE_MS * 2);
-    });
-
-    expect(getStatus()).toHaveTextContent(SOLVED_MESSAGE);
+    expect(getCell(GREEN_IDX)).toHaveAccessibleName(/rule break/);
   });
 });
 

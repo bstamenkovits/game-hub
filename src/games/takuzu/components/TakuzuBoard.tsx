@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react';
-import { mergeBoard } from '../logic/checks';
+import { findRuleBreakIdxs, mergeBoard } from '../logic/checks';
 import type { GameState, TakuzuAction } from '../logic/game';
 import { TakuzuCell } from './TakuzuCell';
 
@@ -10,6 +10,8 @@ export interface TakuzuBoardProps {
 
 export function TakuzuBoard({ game, dispatch }: TakuzuBoardProps) {
   const board = mergeBoard(game.givens, game.values);
+  // Checked live on every render, so the marks follow every change.
+  const ruleBreakIdxs = new Set(findRuleBreakIdxs(board, game.size));
   return (
     <div
       className="takuzu-board"
@@ -28,7 +30,7 @@ export function TakuzuBoard({ game, dispatch }: TakuzuBoardProps) {
           size={game.size}
           value={value}
           isGiven={game.givens[cellIdx] !== null}
-          isRuleBreak={game.checkMarks.includes(cellIdx)}
+          isRuleBreak={ruleBreakIdxs.has(cellIdx)}
           isLocked={game.solved}
           dispatch={dispatch}
         />

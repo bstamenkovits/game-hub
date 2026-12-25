@@ -14,23 +14,23 @@ Every puzzle has exactly one solution.
 
 ## Files
 
-| Path                      | Contents                                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Sudoku file.                          |
-| `logic/board.ts`          | Types `Size`, `Tile`, `Cell`, `Grid`. `SIZES`, `isSize`, `getRowIdx`, `getColIdx`, `getLineIdxs`, `createEmptyGrid`.      |
-| `logic/checks.ts`         | `mergeBoard`, `isBoardFull`, `findRuleBreakIdxs`, `isBoardSolved`.                                                        |
-| `logic/solver.ts`         | Work cells (`Int8Array`), `propagateForcedCells`, `countSolutions(grid, size, limit)`.                                    |
-| `logic/logicSolver.ts`    | `Technique`, `TECHNIQUE_ORDER`, `isSolvableByLogic(grid, size, techniques)`, `applyTechniqueOnce`.                        |
-| `logic/generate.ts`       | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`.                           |
-| `logic/messages.ts`       | `FUN_MESSAGES`, `SOLVED_MESSAGE`.                                                                                         |
-| `logic/game.ts`           | State types, actions, `createGame`, `createPickerState`, `hasPlayerInput`, `reduceTakuzu`.                                |
-| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`, `SETTINGS_VERSION`, `createSettings`, `parseSettings`.                         |
-| `storage.ts`              | `SAVE_KEY`, `SETTINGS_KEY`, `loadSave`, `writeSave`, `clearSave`, `loadSettings`, `writeSettings`.                        |
-| `useTakuzuEffects.ts`     | The effects hook: save writes, settings writes, and the message timer.                                                    |
-| `TakuzuScreen.tsx`        | The screen. Holds `useReducer` and calls `useTakuzuEffects`.                                                              |
-| `components/*.tsx`        | `TakuzuPicker`, `TakuzuBoard`, `TakuzuCell`, `CheckButton`, `ConfirmDialog`, icons. `ConfirmDialog` and icons are copies. |
-| `takuzu.css`              | Screen styles. Every class starts with `takuzu-`.                                                                         |
-| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu pattern of blue and green rounded squares.                                             |
+| Path                      | Contents                                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Sudoku file.                     |
+| `logic/board.ts`          | Types `Size`, `Tile`, `Cell`, `Grid`. `SIZES`, `isSize`, `getRowIdx`, `getColIdx`, `getLineIdxs`, `createEmptyGrid`. |
+| `logic/checks.ts`         | `mergeBoard`, `isBoardFull`, `findRuleBreakIdxs`, `isBoardSolved`.                                                   |
+| `logic/solver.ts`         | Work cells (`Int8Array`), `propagateForcedCells`, `countSolutions(grid, size, limit)`.                               |
+| `logic/logicSolver.ts`    | `Technique`, `TECHNIQUE_ORDER`, `isSolvableByLogic(grid, size, techniques)`, `applyTechniqueOnce`.                   |
+| `logic/generate.ts`       | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`.                      |
+| `logic/messages.ts`       | `SOLVED_MESSAGE`.                                                                                                    |
+| `logic/game.ts`           | State types, actions, `createGame`, `createPickerState`, `hasPlayerInput`, `reduceTakuzu`.                           |
+| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`, `SETTINGS_VERSION`, `createSettings`, `parseSettings`.                    |
+| `storage.ts`              | `SAVE_KEY`, `SETTINGS_KEY`, `loadSave`, `writeSave`, `clearSave`, `loadSettings`, `writeSettings`.                   |
+| `useTakuzuEffects.ts`     | The effects hook: save writes and settings writes.                                                                   |
+| `TakuzuScreen.tsx`        | The screen. Holds `useReducer` and calls `useTakuzuEffects`.                                                         |
+| `components/*.tsx`        | `TakuzuPicker`, `TakuzuBoard`, `TakuzuCell`, `ConfirmDialog`, icons. `ConfirmDialog` and icons are copies.           |
+| `takuzu.css`              | Screen styles. Every class starts with `takuzu-`.                                                                    |
+| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu pattern of blue and green rounded squares.                                        |
 
 The Takuzu code does not import from `src/games/sudoku/`.
 
@@ -84,17 +84,16 @@ The screen makes the seed for a new game with `crypto.getRandomValues`. The `cre
 
 ## Screen behavior
 
-| Input                 | Result                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| Tap a size or a level | Selects that size or level on the picker.                                            |
-| Tap **Start**         | Starts a new game with the selected size and level.                                  |
-| Tap a cell            | Cycles the cell: empty, blue, green, empty. A tap on a given does nothing.           |
-| Tap **Check**         | See [Check results](#check-results).                                                 |
-| Tap **New game**      | Opens the discard dialog if the board has a player tile. Otherwise opens the picker. |
+| Input                 | Result                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| Tap a size or a level | Selects that size or level on the picker.                                                                 |
+| Tap **Start**         | Starts a new game with the selected size and level.                                                       |
+| Tap a cell            | Cycles the cell: empty, blue, green, empty. A tap on a given does nothing. See [Rule check](#rule-check). |
+| Tap **New game**      | Opens the discard dialog if the board has a player tile. Otherwise opens the picker.                      |
 
 The picker opens with the size and level of the last started game. Without saved settings, it opens with 6x6 Easy.
 
-When the last tile makes a full board that breaks no rule, the game is solved. The status line shows "Solved", and the message does not hide. The cells and **Check** are disabled. A full board with a rule break shows no message.
+When the last tile makes a full board that breaks no rule, the game is solved. The status line shows "Solved". The cells are disabled. The status line is empty at all other times.
 
 ### Layout
 
@@ -103,7 +102,7 @@ From top to bottom:
 1. Header: the **Back to games** button (`<` icon) on the left, the title (for example "Takuzu · 8x8 · Medium") in the center, and the **New game** button (`+` icon) on the right.
 2. Message: centered in the space between the header and the board.
 3. Board: square, at most 480 px wide, in the vertical center of the screen.
-4. The round **Check** button (checkmark icon), centered below the board.
+4. An empty area below the board. It has the same height as the area above the board, so the board stays in the vertical center.
 
 The board is one square with rounded corners and no outer border. 1 px grid lines separate the cells. Each cell is a square. An empty cell shows the empty color. A given tile fills its cell. A player tile is smaller (78% of the cell) and has rounded corners, so the player can tell givens from their own tiles.
 
@@ -116,17 +115,13 @@ The board is one square with rounded corners and no outer border. 1 px grid line
 | Grid line  | `#3a3a42`  | `#dcdce2`   |
 | Blue tile  | `#8ec5ff`  | `#7db8f5`   |
 | Green tile | `#8ee0b0`  | `#7fd3a1`   |
-| Check mark | `#ff9f43`  | `#c2410c`   |
+| Rule break | `#ff9f43`  | `#c2410c`   |
 
 The app theme comes from the home page toggle. See [Theme](architecture.md#theme).
 
-### Check results
+### Rule check
 
-| Board                    | Result                                                                            |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| Rule breaks              | Marks each cell that breaks a rule with an orange frame. Hides the message.       |
-| No rule breaks, not full | Shows one of the 14 messages in `FUN_MESSAGES`. The seeded RNG picks the message. |
-| Full and no rule breaks  | Shows "Solved". Locks the board.                                                  |
+The board checks the rules live. There is no **Check** button. On every render, `TakuzuBoard` calls `findRuleBreakIdxs` on the merged board and marks each cell that breaks a rule with an orange inner frame. The marks are not stored in the state.
 
 `findRuleBreakIdxs` marks these cells:
 
@@ -136,9 +131,7 @@ The app theme comes from the home page toggle. See [Theme](architecture.md#theme
 
 A tile that differs from the solution but breaks no rule is not marked.
 
-A check mark on a cell clears when the player taps that cell. The other marks stay until the next check.
-
-The fun messages hide after 5 seconds. A new check restarts the 5 seconds. "Solved" does not hide.
+A mark goes away as soon as the cell no longer breaks a rule. A solved board has no marks.
 
 ## State and actions
 
@@ -150,37 +143,35 @@ The fun messages hide after 5 seconds. A new check restarts the 5 seconds. "Solv
 | `pickLevel`      | `level`   | Picker     |
 | `start`          | `seed`    | Picker     |
 | `tapCell`        | `cellIdx` | Game       |
-| `check`          |           | Game       |
-| `hideMessage`    |           | Game       |
 | `requestNewGame` |           | Game       |
 | `confirmNewGame` |           | Game       |
 | `cancelNewGame`  |           | Game       |
 
 The reducer ignores an action on the screen that does not handle it. **New game** opens the picker with the size and level of the current game.
 
-The game state does not hold the solution. Check and win use the rules only.
+The game state does not hold the solution. The rule check and the win use the rules only.
 
 ## Save format
 
 The game save is JSON in `localStorage` under the key `game-hub:takuzu:save`.
 
-| Field        | Type                                                               |
-| ------------ | ------------------------------------------------------------------ |
-| `version`    | `1`                                                                |
-| `size`       | `6`, `8`, `10`, `12`, or `14`                                      |
-| `level`      | `'easy'`, `'medium'`, or `'hard'`                                  |
-| `givens`     | `size * size` cells: `'blue'`, `'green'`, or `null`                |
-| `values`     | `size * size` cells: `'blue'`, `'green'`, or `null`                |
-| `checkMarks` | Cell indices from 0 to `size * size - 1`, ascending, no duplicates |
-| `rng`        | Safe integer                                                       |
+| Field     | Type                                                |
+| --------- | --------------------------------------------------- |
+| `version` | `2`                                                 |
+| `size`    | `6`, `8`, `10`, `12`, or `14`                       |
+| `level`   | `'easy'`, `'medium'`, or `'hard'`                   |
+| `givens`  | `size * size` cells: `'blue'`, `'green'`, or `null` |
+| `values`  | `size * size` cells: `'blue'`, `'green'`, or `null` |
 
-The save does not hold the solution, the dialog state, or the message.
+The save does not hold the solution, the dialog state, or the rule breaks. Version 2 removed the `checkMarks` and `rng` fields of version 1. `parseSave` discards version 1 saves.
+
+`parseSave` sets `solved` from the board. A save with a full board that breaks no rule loads as solved.
 
 `useTakuzuEffects` writes the save after every state change while a game that is not solved shows. It deletes the save on the picker and when the game is solved. Storage errors, such as a full or blocked `localStorage`, are ignored.
 
 `parseSave` rejects a save in these cases:
 
-- The version is not `1`.
+- The version is not `2`.
 - A field is missing or has the wrong type or length.
 - The givens break a rule.
 - A player value is on a given cell.
