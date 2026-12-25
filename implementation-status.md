@@ -5,11 +5,11 @@ Plan: [plan-takuzu-game.md](plan-takuzu-game.md)
 | Step | Description                                 | Status    | Notes |
 | ---- | ------------------------------------------- | --------- | ----- |
 | 1    | Create `implementation-status.md`           | In review |       |
-| 2    | Copy seeded RNG                             | Pending   |       |
-| 3    | Board model                                 | Pending   |       |
-| 4    | Rule checks                                 | Pending   |       |
-| 5    | Solvers                                     | Pending   |       |
-| 6    | Generator                                   | Pending   |       |
+| 2    | Copy seeded RNG                             | In review |       |
+| 3    | Board model                                 | In review |       |
+| 4    | Rule checks                                 | In review |       |
+| 5    | Solvers                                     | In review |       |
+| 6    | Generator                                   | In review |       |
 | 7    | Messages                                    | Pending   |       |
 | 8    | Game reducer                                | Pending   |       |
 | 9    | Save format                                 | Pending   |       |
