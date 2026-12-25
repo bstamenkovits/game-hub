@@ -30,7 +30,7 @@ Every puzzle has exactly one solution.
 | `TakuzuScreen.tsx`        | The screen. Holds `useReducer` and calls `useTakuzuEffects`.                                                         |
 | `components/*.tsx`        | `TakuzuPicker`, `TakuzuBoard`, `TakuzuCell`, `ConfirmDialog`, icons. `ConfirmDialog` and icons are copies.           |
 | `takuzu.css`              | Screen styles. Every class starts with `takuzu-`.                                                                    |
-| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu pattern of blue and green rounded squares.                                        |
+| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu board in the game style: rings and dots, four lighter given cells.                |
 
 The Takuzu code does not import from `src/games/sudoku/`.
 
@@ -106,7 +106,7 @@ From top to bottom:
 
 The board is one square with rounded corners and no outer border. 1 px grid lines separate the cells. Each cell is a square in the empty color. A given cell has a lighter background. A cell that breaks a rule has a red background, also on a given cell.
 
-A tile is a circle in the cell center, 60% of the cell. A `blue` tile shows as an outlined ring. A `green` tile shows as a filled orange dot. Givens and player tiles have the same size. The tile values in the logic stay `blue` and `green`.
+A tile is a circle in the cell center, 60% of the cell. A `blue` tile shows as an outlined ring. A `green` tile shows as a filled orange dot. Givens and player tiles have the same size. The tile values in the logic stay `blue` and `green`. The cell labels for screen readers say `ring` and `dot`, for example "Row 1, column 2, ring, given".
 
 ### Colors
 

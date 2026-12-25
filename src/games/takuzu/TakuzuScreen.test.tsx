@@ -200,16 +200,16 @@ describe('TakuzuScreen: board', () => {
     ).toBeInTheDocument();
   });
 
-  it('cycles a cell empty → blue → green → empty', async () => {
+  it('cycles a cell empty → ring → dot → empty', async () => {
     const user = userEvent.setup();
     await startEasyGame(user);
 
     // A live rule break can add ", rule break" after the value.
     expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, empty(,|$)/);
     await user.click(getCell(EMPTY_IDX));
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, blue(,|$)/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, ring(,|$)/);
     await user.click(getCell(EMPTY_IDX));
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, green(,|$)/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, dot(,|$)/);
     await user.click(getCell(EMPTY_IDX));
     expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, empty(,|$)/);
   });
@@ -347,7 +347,7 @@ describe('TakuzuScreen: new game', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, blue$/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, ring$/);
 
     await user.click(screen.getByRole('button', { name: 'New game' }));
     await user.click(screen.getByRole('button', { name: 'Discard' }));
@@ -375,7 +375,7 @@ describe('TakuzuScreen: save', () => {
     expect(
       screen.getByRole('heading', { name: 'Takuzu · 6x6 · Easy' }),
     ).toBeInTheDocument();
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, blue$/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, ring$/);
   });
 
   it('ignores a broken save and shows the picker', () => {
@@ -394,7 +394,7 @@ describe('TakuzuScreen: save', () => {
 
     await user.click(getCell(EMPTY_IDX));
 
-    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, blue$/);
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(/, ring$/);
   });
 });
 

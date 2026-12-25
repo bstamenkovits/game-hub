@@ -14,11 +14,14 @@ export interface TakuzuCellProps {
   readonly dispatch: Dispatch<TakuzuAction>;
 }
 
+/** Spoken names match the symbols: 'blue' is a ring, 'green' is a dot. */
+const TILE_LABELS = { blue: 'ring', green: 'dot' } as const;
+
 function createCellLabel(props: TakuzuCellProps): string {
   const parts = [
     `Row ${String(getRowIdx(props.cellIdx, props.size) + 1)}`,
     `column ${String(getColIdx(props.cellIdx, props.size) + 1)}`,
-    props.value ?? 'empty',
+    props.value === null ? 'empty' : TILE_LABELS[props.value],
   ];
   if (props.isGiven) {
     parts.push('given');
