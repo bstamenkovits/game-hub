@@ -13,7 +13,7 @@ Plan: [plan-takuzu-game.md](plan-takuzu-game.md)
 | 7    | Messages                                    | In review |       |
 | 8    | Game reducer                                | In review |       |
 | 9    | Save format                                 | In review |       |
-| 10   | Storage I/O                                 | Pending   |       |
+| 10   | Storage I/O                                 | In review |       |
 | 11   | Components                                  | Pending   |       |
 | 12   | Screen, effects hook, CSS, integration test | Pending   |       |
 | 13   | Icon, registry, route                       | Pending   |       |
