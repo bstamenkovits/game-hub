@@ -11,7 +11,7 @@ Plan: [plan-takuzu-game.md](plan-takuzu-game.md)
 | 5    | Solvers                                     | In review |       |
 | 6    | Generator                                   | In review |       |
 | 7    | Messages                                    | In review |       |
-| 8    | Game reducer                                | Pending   |       |
+| 8    | Game reducer                                | In review |       |
 | 9    | Save format                                 | Pending   |       |
 | 10   | Storage I/O                                 | Pending   |       |
 | 11   | Components                                  | Pending   |       |
