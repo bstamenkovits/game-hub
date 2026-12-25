@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import { SudokuScreen } from './games/sudoku/SudokuScreen';
+import { TakuzuScreen } from './games/takuzu/TakuzuScreen';
 import type { GameEntry } from './games/types';
 import { HomePage } from './home/HomePage';
 import { NotFoundPage } from './home/NotFoundPage';
@@ -20,6 +21,7 @@ export function App({ games }: AppProps) {
         }
       />
       <Route path="/games/sudoku" element={<SudokuScreen />} />
+      <Route path="/games/takuzu" element={<TakuzuScreen />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
