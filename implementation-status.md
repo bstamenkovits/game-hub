@@ -21,20 +21,20 @@ Status values: Pending, In review (implemented, waits for approval), Complete (a
 
 Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 
-| Step | Description                      | Status    | Notes                                |
-| ---- | -------------------------------- | --------- | ------------------------------------ |
-| 1    | Board model and RNG              | In review | Also adds the plan and review files. |
-| 2    | Live checks                      | In review |                                      |
-| 3    | `countSolutions`                 | In review |                                      |
-| 4    | Logic solver                     | Pending   |                                      |
-| 5    | Generator                        | Pending   |                                      |
-| 6    | Hints                            | Pending   |                                      |
-| 7    | Game state and reducer           | Pending   |                                      |
-| 8    | Save, settings, storage          | Pending   |                                      |
-| 9    | Effects hook and components      | Pending   |                                      |
-| 10   | Styles                           | Pending   |                                      |
-| 11   | Screen, integration tests, route | Pending   |                                      |
-| 12   | Drag input                       | Pending   |                                      |
-| 13   | Home page icon and entry         | Pending   |                                      |
-| 14   | Docs                             | Pending   |                                      |
-| 15   | Final checks                     | Pending   |                                      |
+| Step | Description                      | Status    | Notes                                                                                |
+| ---- | -------------------------------- | --------- | ------------------------------------------------------------------------------------ |
+| 1    | Board model and RNG              | In review | Also adds the plan and review files.                                                 |
+| 2    | Live checks                      | In review |                                                                                      |
+| 3    | `countSolutions`                 | In review |                                                                                      |
+| 4    | Logic solver                     | In review | Extra exports: `findSimplestStep` (used by the solver and the hints) and `CellMark`. |
+| 5    | Generator                        | Pending   |                                                                                      |
+| 6    | Hints                            | Pending   |                                                                                      |
+| 7    | Game state and reducer           | Pending   |                                                                                      |
+| 8    | Save, settings, storage          | Pending   |                                                                                      |
+| 9    | Effects hook and components      | Pending   |                                                                                      |
+| 10   | Styles                           | Pending   |                                                                                      |
+| 11   | Screen, integration tests, route | Pending   |                                                                                      |
+| 12   | Drag input                       | Pending   |                                                                                      |
+| 13   | Home page icon and entry         | Pending   |                                                                                      |
+| 14   | Docs                             | Pending   |                                                                                      |
+| 15   | Final checks                     | Pending   |                                                                                      |
