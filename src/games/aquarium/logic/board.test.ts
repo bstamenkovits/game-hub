@@ -4,6 +4,7 @@ import {
   getCellCount,
   getColIdx,
   getLineIdxs,
+  getNeighborIdxs,
   getRowIdx,
   isSize,
   type Size,
@@ -33,6 +34,17 @@ describe('getRowIdx and getColIdx', () => {
     expect([getRowIdx(11, 12), getColIdx(11, 12)]).toEqual([0, 11]);
     expect([getRowIdx(12, 12), getColIdx(12, 12)]).toEqual([1, 0]);
     expect([getRowIdx(143, 12), getColIdx(143, 12)]).toEqual([11, 11]);
+  });
+});
+
+describe('getNeighborIdxs', () => {
+  it.each([
+    [0, [6, 1]],
+    [5, [11, 4]],
+    [14, [8, 20, 13, 15]],
+    [35, [29, 34]],
+  ])('gives the cells next to cell %i on 6x6', (cellIdx, neighborIdxs) => {
+    expect(getNeighborIdxs(cellIdx, 6)).toEqual(neighborIdxs);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   getRowFromBottom,
   getRowMark,
   getWallSegments,
+  isConnected,
   tapMark,
   type Aquarium,
   type AquariumGrid,
@@ -64,6 +65,20 @@ describe('getAquariums', () => {
         cellIdxs: Array.from({ length: 18 }, (_, offset) => 18 + offset),
       },
     ]);
+  });
+});
+
+describe('isConnected', () => {
+  it('accepts a U shape', () => {
+    for (const aquarium of getAquariums(U_GRID)) {
+      expect(isConnected(aquarium, 6)).toBe(true);
+    }
+  });
+
+  it('rejects separate cells, also at the end and the start of two rows', () => {
+    expect(isConnected({ topRowIdx: 0, height: 2, cellIdxs: [5, 6] }, 6)).toBe(
+      false,
+    );
   });
 });
 

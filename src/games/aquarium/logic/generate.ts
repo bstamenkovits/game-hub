@@ -1,9 +1,8 @@
 import { getAquariums, getCellMarks, type AquariumMark } from './aquariums';
 import {
   getCellCount,
-  getColIdx,
   getLineIdxs,
-  getRowIdx,
+  getNeighborIdxs,
   type Puzzle,
   type Size,
 } from './board';
@@ -57,18 +56,6 @@ export interface GeneratedPuzzle {
   readonly rngState: number;
   /** Attempts used, 1 to `MAX_ATTEMPTS`. */
   readonly attemptCount: number;
-}
-
-/** The cells that share an edge with a cell. */
-function getNeighborIdxs(cellIdx: number, size: Size): number[] {
-  const rowIdx = getRowIdx(cellIdx, size);
-  const colIdx = getColIdx(cellIdx, size);
-  const neighborIdxs: number[] = [];
-  if (rowIdx > 0) neighborIdxs.push(cellIdx - size);
-  if (rowIdx < size - 1) neighborIdxs.push(cellIdx + size);
-  if (colIdx > 0) neighborIdxs.push(cellIdx - 1);
-  if (colIdx < size - 1) neighborIdxs.push(cellIdx + 1);
-  return neighborIdxs;
 }
 
 /** Working data of the generator. Changed in place, local to one call. */

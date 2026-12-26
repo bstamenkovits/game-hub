@@ -23,6 +23,9 @@ An aquarium can be empty, partly full, or full. Every puzzle has exactly one sol
 | `logic/logicSolver.ts` | `Technique`, `TECHNIQUE_ORDER`, `createPuzzleGeometry`, `findStep`, `solveByLogic`, `isSolvableByLogic`. See [Logic solver](#logic-solver). |
 | `logic/generate.ts`    | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`. See [Generator](#generator).                |
 | `logic/hint.ts`        | `Hint`, `NO_HINT_TEXT`, `getHint(puzzle, marks, solution)`. See [Hints](#hints).                                                            |
+| `logic/game.ts`        | State, actions, and the reducer `reduceAquarium`. See [State and actions](#state-and-actions).                                              |
+| `logic/save.ts`        | `createSave`, `parseSave`, `createSettings`, `parseSettings`. See [Save format](#save-format).                                              |
+| `logic/messages.ts`    | `SOLVED_MESSAGE`.                                                                                                                           |
 
 ## Grid model
 
@@ -157,3 +160,51 @@ Rows and columns count from 1. For a column, the texts say "Column N" and "colum
 | `unavailable`         | "No hint available."                                                         |
 
 `hint.test.ts` plays every size and level for seeds 1 and 2024 hint by hint, from the empty board and from random correct marks. Each hint takes one tap.
+
+## State and actions
+
+`reduceAquarium(state, action)` is the reducer. The state is `{ screen: 'picker', size, level }` or `{ screen: 'game', game }`. When an action changes nothing, the reducer returns the same state object.
+
+| Action              | Fields    | Handled on |
+| ------------------- | --------- | ---------- |
+| `pickSize`          | `size`    | Picker     |
+| `pickLevel`         | `level`   | Picker     |
+| `start`             | `seed`    | Picker     |
+| `pickTapMode`       | `tapMode` | Game       |
+| `tapCell`           | `cellIdx` | Game       |
+| `requestHint`       |           | Game       |
+| `requestNewGame`    |           | Game       |
+| `confirmNewGame`    |           | Game       |
+| `cancelNewGame`     |           | Game       |
+| `closeSolvedDialog` |           | Game       |
+
+The reducer ignores an action on the screen that does not handle it. The game state does not hold the solution.
+
+`pickTapMode` keeps the shown hint. A mode change is not player input, so it does not open the discard dialog.
+
+## Save format
+
+The game save is JSON in `localStorage` under the key `game-hub:aquarium:save`.
+
+| Field          | Type                                                     |
+| -------------- | -------------------------------------------------------- |
+| `version`      | `1`                                                      |
+| `size`         | `6`, `8`, `10`, or `12`                                  |
+| `level`        | `'easy'`, `'medium'`, or `'hard'`                        |
+| `aquariumIdxs` | `size * size` aquarium indices                           |
+| `clues`        | `2 * size` numbers from `0` to `size`                    |
+| `marks`        | One `{ waterRowCount, dryRowCount }` object per aquarium |
+
+The save does not hold the solution, the tap mode, the hint, or the dialog state. `parseSave` sets the tap mode to `'water'`, and sets `solved` from the marks.
+
+`parseSave` rejects a save in these cases:
+
+- The version is not `1`.
+- A field is missing or has the wrong type, length, or range.
+- The aquarium indices have a gap.
+- An aquarium has fewer than two cells or is not connected.
+- A mark has more rows than its aquarium.
+
+### Settings
+
+The settings are JSON in `localStorage` under the key `game-hub:aquarium:settings`: `{ version: 1, size, level }`. They hold the size and level of the last started game. `parseSettings` rejects settings with another version, an unsupported size, or an unknown level.

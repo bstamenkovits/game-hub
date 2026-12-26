@@ -1,4 +1,10 @@
-import { getColIdx, getRowIdx, type Puzzle } from './board';
+import {
+  getColIdx,
+  getNeighborIdxs,
+  getRowIdx,
+  type Puzzle,
+  type Size,
+} from './board';
 
 /**
  * Aquariums and player marks.
@@ -45,6 +51,19 @@ export function getAquariums({
     const bottomRowIdx = getRowIdx(cellIdxs.at(-1) ?? 0, size);
     return { topRowIdx, height: bottomRowIdx - topRowIdx + 1, cellIdxs };
   });
+}
+
+/** True when every cell can be reached from the first cell through shared edges. */
+export function isConnected(aquarium: Aquarium, size: Size): boolean {
+  const unreachedIdxs = new Set(aquarium.cellIdxs.slice(1));
+  const reachedIdxs = aquarium.cellIdxs.slice(0, 1);
+  // The loop also visits the cells that it adds.
+  for (const cellIdx of reachedIdxs) {
+    for (const neighborIdx of getNeighborIdxs(cellIdx, size)) {
+      if (unreachedIdxs.delete(neighborIdx)) reachedIdxs.push(neighborIdx);
+    }
+  }
+  return unreachedIdxs.size === 0;
 }
 
 export function createEmptyMarks(

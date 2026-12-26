@@ -32,6 +32,18 @@ export function getColIdx(cellIdx: number, size: Size): number {
   return cellIdx % size;
 }
 
+/** The cells that share an edge with a cell. */
+export function getNeighborIdxs(cellIdx: number, size: Size): number[] {
+  const rowIdx = getRowIdx(cellIdx, size);
+  const colIdx = getColIdx(cellIdx, size);
+  const neighborIdxs: number[] = [];
+  if (rowIdx > 0) neighborIdxs.push(cellIdx - size);
+  if (rowIdx < size - 1) neighborIdxs.push(cellIdx + size);
+  if (colIdx > 0) neighborIdxs.push(cellIdx - 1);
+  if (colIdx < size - 1) neighborIdxs.push(cellIdx + 1);
+  return neighborIdxs;
+}
+
 function computeLineIdxs(size: Size): readonly (readonly number[])[] {
   const rowLines = Array.from({ length: size }, (_, rowIdx) =>
     Array.from({ length: size }, (_, colIdx) => rowIdx * size + colIdx),
