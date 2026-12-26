@@ -6,6 +6,7 @@ import type { Cell, Grid, Tile } from './logic/board';
 import { findRuleBreakIdxs } from './logic/checks';
 import { createGame, type GameState } from './logic/game';
 import { generatePuzzle } from './logic/generate';
+import { getHint } from './logic/hint';
 import { SOLVED_MESSAGE } from './logic/messages';
 import { createSave, createSettings, parseSave } from './logic/save';
 import { SAVE_KEY, SETTINGS_KEY } from './storage';
@@ -40,6 +41,11 @@ const QUIET_WRONG_IDX =
 const QUIET_WRONG_TILE: Tile = getOtherTile(
   SOLUTION[QUIET_WRONG_IDX] ?? 'blue',
 );
+
+/** The hint for the starting board. The logic is pure, so the screen shows the same one. */
+const START_HINT = getHint(EASY_GAME.givens, SOLUTION, 6);
+const START_DEDUCTION = START_HINT?.kind === 'deduction' ? START_HINT : null;
+const TILE_LABELS = { blue: 'ring', green: 'dot' } as const;
 
 /** First empty cell whose solution is green, so one tap (blue) is wrong. */
 const GREEN_IDX =
@@ -398,11 +404,101 @@ describe('TakuzuScreen: save', () => {
   });
 });
 
+describe('TakuzuScreen: hint', () => {
+  function getHintButton(): HTMLElement {
+    return screen.getByRole('button', { name: 'Hint' });
+  }
+
+  it('shows the Hint button below the board', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user);
+    const board = screen.getByRole('group', { name: 'Takuzu board' });
+
+    expect(getHintButton()).toBeEnabled();
+    expect(
+      board.compareDocumentPosition(getHintButton()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shows the text, the target with a preview, and the reason cells', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user);
+    const deduction = START_DEDUCTION;
+    if (deduction === null) throw new Error('Expected a deduction hint');
+
+    await user.click(getHintButton());
+
+    expect(getStatus()).toHaveTextContent(deduction.text);
+    const target = getCell(deduction.cellIdx);
+    expect(target).toHaveClass('takuzu-cell--hint-target');
+    expect(target).toHaveAccessibleName(
+      new RegExp(`empty, hint: ${TILE_LABELS[deduction.tile]}$`),
+    );
+    expect(target.querySelector('.takuzu-tile--preview')).toHaveClass(
+      `takuzu-tile--${deduction.tile}`,
+    );
+    for (const reasonIdx of deduction.reasonIdxs) {
+      expect(getCell(reasonIdx)).toHaveClass('takuzu-cell--hint-reason');
+      expect(getCell(reasonIdx)).toHaveAccessibleName(/hint reason$/);
+    }
+  });
+
+  it('does not change the board', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user);
+
+    await user.click(getHintButton());
+
+    expect(readSavedGame()?.values).toEqual(EASY_GAME.values);
+  });
+
+  it('frames a wrong tile, without a preview', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user);
+    await tapCell(user, QUIET_WRONG_IDX, getTapCount(QUIET_WRONG_TILE));
+
+    await user.click(getHintButton());
+
+    const target = getCell(QUIET_WRONG_IDX);
+    expect(getStatus()).toHaveTextContent(
+      `This ${TILE_LABELS[QUIET_WRONG_TILE]} is wrong.`,
+    );
+    expect(target).toHaveClass('takuzu-cell--hint-target');
+    expect(target).toHaveAccessibleName(/, hint$/);
+    expect(target.querySelector('.takuzu-tile--preview')).toBeNull();
+  });
+
+  it('clears the hint when a cell changes', async () => {
+    const user = userEvent.setup();
+    await startEasyGame(user);
+    await user.click(getHintButton());
+
+    await user.click(getCell(EMPTY_IDX));
+
+    expect(getStatus()).toHaveTextContent('');
+    expect(
+      document.querySelector('.takuzu-cell--hint-target'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('is disabled when the game is solved', async () => {
+    writeSaveFor(createAlmostSolvedGame(EMPTY_IDX));
+    const user = userEvent.setup();
+    renderScreen();
+
+    await tapCell(user, EMPTY_IDX, getTapCount(CORRECT_TILE));
+
+    expect(getHintButton()).toBeDisabled();
+  });
+});
+
 describe('test data', () => {
   it('finds the cells the tests need', () => {
     expect(EMPTY_IDX).toBeGreaterThanOrEqual(0);
     expect(GIVEN_IDX).toBeGreaterThanOrEqual(0);
     expect(QUIET_WRONG_IDX).toBeGreaterThanOrEqual(0);
     expect(GREEN_IDX).toBeGreaterThanOrEqual(0);
+    expect(START_DEDUCTION).not.toBeNull();
   });
 });
