@@ -22,6 +22,7 @@ An aquarium can be empty, partly full, or full. Every puzzle has exactly one sol
 | `logic/solver.ts`      | `countSolutions(puzzle, limit)`.                                                                                                            |
 | `logic/logicSolver.ts` | `Technique`, `TECHNIQUE_ORDER`, `createPuzzleGeometry`, `findStep`, `solveByLogic`, `isSolvableByLogic`. See [Logic solver](#logic-solver). |
 | `logic/generate.ts`    | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`. See [Generator](#generator).                |
+| `logic/hint.ts`        | `Hint`, `NO_HINT_TEXT`, `getHint(puzzle, marks, solution)`. See [Hints](#hints).                                                            |
 
 ## Grid model
 
@@ -122,3 +123,37 @@ The logic solver knows the lowest and the highest possible water level of each a
 `createPuzzleGeometry(puzzle)` prepares the data that the solver reads often. Create it once per puzzle.
 
 `countSolutions(puzzle, limit)` counts solutions by backtracking. It does not use the logic solver. The tests use it to check that each puzzle has exactly one solution.
+
+## Hints
+
+The reducer solves the puzzle with all four techniques, for every level. Then it calls `getHint(puzzle, marks, solution)`. The solution is not stored.
+
+`getHint` returns the first match in this order:
+
+| Order | Case                                               | `kind`        | Target                                                 |
+| ----- | -------------------------------------------------- | ------------- | ------------------------------------------------------ |
+| 1     | The board is solved.                               | none (`null`) | none                                                   |
+| 2     | The solution is `null`.                            | `unavailable` | none                                                   |
+| 3     | The marks of an aquarium differ from the solution. | `wrongMark`   | The lowest wrong water row, or the highest wrong X row |
+| 4     | A technique finds a step.                          | `deduction`   | All cells that the step changes                        |
+
+For case 3, the first aquarium by index wins. A tap on the target in the mode of the wrong mark removes all wrong marks of that type in the aquarium.
+
+For case 4, the order is the order of `findStep`. See [Logic solver](#logic-solver). If logic solves the empty board, a technique also finds a step from every board with correct marks. Thus there is no fallback hint.
+
+Rows and columns count from 1. For a column, the texts say "Column N" and "column N". K is the clue.
+
+| Case                  | Text                                                                         |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `finishLine`, X       | "Row N already has its K water cells. So these cells are X."                 |
+| `finishLine`, water   | "Row N needs all its open cells to reach K. So these cells are water."       |
+| `lineLimit`, X        | "Water here gives row N more than K water cells. So these cells are X."      |
+| `lineLimit`, water    | "Without water here, row N cannot reach K. So these cells are water."        |
+| `combinations`, X     | "Row N can reach exactly K only without water here. So these cells are X."   |
+| `combinations`, water | "Row N can reach exactly K only with water here. So these cells are water."  |
+| `whatIf`, X           | "Water here makes row N impossible after a few steps. So these cells are X." |
+| `whatIf`, water       | "X here makes row N impossible after a few steps. So these cells are water." |
+| `wrongMark`           | "This water is wrong." or "This X is wrong."                                 |
+| `unavailable`         | "No hint available."                                                         |
+
+`hint.test.ts` plays every size and level for seeds 1 and 2024 hint by hint, from the empty board and from random correct marks. Each hint takes one tap.
