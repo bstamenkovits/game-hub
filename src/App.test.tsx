@@ -38,6 +38,16 @@ describe('App routing', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
+  it('shows the Star Battle picker at /games/star-battle', () => {
+    window.localStorage.clear();
+    renderAt('/games/star-battle');
+
+    expect(
+      screen.getByRole('heading', { name: 'Star Battle' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  });
+
   it('shows the not-found page for an unknown path', () => {
     renderAt('/does-not-exist');
 

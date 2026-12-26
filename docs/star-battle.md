@@ -176,3 +176,23 @@ A cell background shows the first match:
 3. The region color.
 
 A frame shows the target cells of a hint, with a faded star or × inside.
+
+## Screen behavior
+
+- **Picker:** size, star count, and level. The default is the last started game, or 6×6, 1 star, Easy. On 6×6 and 8×8, **2 stars** is disabled.
+- **Loading view:** a spinner and **Cancel**. After an error, it shows a text and **Back**.
+- **Header:** back to games, the size, star count, and level, and **New game**.
+- **Tap:** changes a cell from empty to mark, to star, to empty.
+- **Hint:** shows the text above the board. A change of a cell clears the hint.
+- **Solved:** the last correct star opens the "Solved" dialog and locks the board.
+
+### Drag
+
+`useStarBattleEffects` handles the pointer events of the board and keeps the drag in a ref.
+
+- A drag starts when the pointer enters a second cell. It also changes the start cell.
+- The start cell sets the mode. An empty cell adds marks, a mark removes marks, and a star does nothing. A drag never changes a star.
+- `drag.ts` finds the cell from the board rectangle and fills the cells that a fast move skips.
+- A drag that leaves the board continues at the cell where it comes back. The cells between are not filled.
+- The click that a browser can send after a drag is ignored. A keyboard click is never ignored.
+- Only the first pointer counts.
