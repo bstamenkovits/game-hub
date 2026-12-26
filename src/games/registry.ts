@@ -17,4 +17,9 @@ export const games: readonly GameEntry[] = [
     title: 'Star Battle',
     iconUrl: `${import.meta.env.BASE_URL}icons/star-battle.svg`,
   },
+  {
+    id: 'tents',
+    title: 'Tents and Trees',
+    iconUrl: `${import.meta.env.BASE_URL}icons/tents.svg`,
+  },
 ];

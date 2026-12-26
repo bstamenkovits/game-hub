@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="board">
+      <rect x="96" y="96" width="320" height="320" rx="28"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#111111"/>
+  <g clip-path="url(#board)">
+    <rect x="96" y="96" width="320" height="320" fill="#1a1a1a"/>
+    <rect x="96" y="96" width="104" height="104" fill="#24402c"/>
+    <rect x="204" y="96" width="104" height="104" fill="#24402c"/>
+    <rect x="312" y="96" width="104" height="104" fill="#24402c"/>
+    <rect x="96" y="204" width="104" height="104" fill="#2c2c2e"/>
+    <rect x="204" y="204" width="104" height="104" fill="#24402c"/>
+    <rect x="312" y="204" width="104" height="104" fill="#24402c"/>
+    <rect x="96" y="312" width="104" height="104" fill="#24402c"/>
+    <rect x="204" y="312" width="104" height="104" fill="#24402c"/>
+    <rect x="312" y="312" width="104" height="104" fill="#24402c"/>
+  </g>
+  <g transform="translate(106 106) scale(3.5)">
+    <path d="M12 4 2 20h20z" fill="#f5a623"/>
+    <path d="M12 11 8 20h8z" fill="#a85f0c"/>
+  </g>
+  <g transform="translate(214 106) scale(3.5)">
+    <circle cx="12" cy="9.5" r="7.5" fill="#4cc26a"/>
+    <path d="M10.5 15h3v7h-3z" fill="#a9784f"/>
+  </g>
+  <g transform="translate(214 322) scale(3.5)">
+    <circle cx="12" cy="9.5" r="7.5" fill="#4cc26a"/>
+    <path d="M10.5 15h3v7h-3z" fill="#a9784f"/>
+  </g>
+  <g transform="translate(322 322) scale(3.5)">
+    <path d="M12 4 2 20h20z" fill="#f5a623"/>
+    <path d="M12 11 8 20h8z" fill="#a85f0c"/>
+  </g>
+</svg>
