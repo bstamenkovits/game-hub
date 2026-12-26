@@ -72,6 +72,6 @@ The build goes to `dist/`. The build also creates the service worker and the web
 9. Add a route for `/games/<id>` in `src/App.tsx`.
 10. Run `npm run check`.
 
-For examples of finished games, see the [Sudoku reference](sudoku.md), the [Takuzu reference](takuzu.md), the [Star Battle reference](star-battle.md), and the [Tents and Trees reference](tents.md).
+For examples of finished games, see the [Sudoku reference](sudoku.md), the [Takuzu reference](takuzu.md), the [Star Battle reference](star-battle.md), the [Tents and Trees reference](tents.md), and the [Aquarium reference](aquarium.md).
 
 For the rules that the game logic and the components must follow, see [Architecture](architecture.md).

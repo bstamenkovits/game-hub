@@ -1,6 +1,6 @@
 # Aquarium reference
 
-The code of the Aquarium game is in `src/games/aquarium/`.
+The Aquarium game is at `/games/aquarium`. Its code is in `src/games/aquarium/`.
 
 ## Rules
 
@@ -13,19 +13,24 @@ An aquarium can be empty, partly full, or full. Every puzzle has exactly one sol
 
 ## Files
 
-| Path                   | Contents                                                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `logic/rng.ts`         | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Takuzu file.                                            |
-| `logic/board.ts`       | Types `Size` and `Puzzle`. `SIZES`, `isSize`, `getCellCount`, `getRowIdx`, `getColIdx`, `getLineIdxs`.                                      |
-| `logic/aquariums.ts`   | Types `Aquarium`, `AquariumMark`, `CellMark`. `getAquariums`, `getCellMarks`, `tapMark`, `getWallSegments`.                                 |
-| `logic/checks.ts`      | `countLineWater`, `getClueStatus`, `isBoardSolved`.                                                                                         |
-| `logic/solver.ts`      | `countSolutions(puzzle, limit)`.                                                                                                            |
-| `logic/logicSolver.ts` | `Technique`, `TECHNIQUE_ORDER`, `createPuzzleGeometry`, `findStep`, `solveByLogic`, `isSolvableByLogic`. See [Logic solver](#logic-solver). |
-| `logic/generate.ts`    | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`. See [Generator](#generator).                |
-| `logic/hint.ts`        | `Hint`, `NO_HINT_TEXT`, `getHint(puzzle, marks, solution)`. See [Hints](#hints).                                                            |
-| `logic/game.ts`        | State, actions, and the reducer `reduceAquarium`. See [State and actions](#state-and-actions).                                              |
-| `logic/save.ts`        | `createSave`, `parseSave`, `createSettings`, `parseSettings`. See [Save format](#save-format).                                              |
-| `logic/messages.ts`    | `SOLVED_MESSAGE`.                                                                                                                           |
+| Path                    | Contents                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logic/rng.ts`          | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Takuzu file.                                            |
+| `logic/board.ts`        | Types `Size` and `Puzzle`. `SIZES`, `isSize`, `getCellCount`, `getRowIdx`, `getColIdx`, `getLineIdxs`.                                      |
+| `logic/aquariums.ts`    | Types `Aquarium`, `AquariumMark`, `CellMark`. `getAquariums`, `getCellMarks`, `tapMark`, `getWallSegments`.                                 |
+| `logic/checks.ts`       | `countLineWater`, `getClueStatus`, `isBoardSolved`.                                                                                         |
+| `logic/solver.ts`       | `countSolutions(puzzle, limit)`.                                                                                                            |
+| `logic/logicSolver.ts`  | `Technique`, `TECHNIQUE_ORDER`, `createPuzzleGeometry`, `findStep`, `solveByLogic`, `isSolvableByLogic`. See [Logic solver](#logic-solver). |
+| `logic/generate.ts`     | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`. See [Generator](#generator).                |
+| `logic/hint.ts`         | `Hint`, `NO_HINT_TEXT`, `getHint(puzzle, marks, solution)`. See [Hints](#hints).                                                            |
+| `logic/game.ts`         | State, actions, and the reducer `reduceAquarium`. See [State and actions](#state-and-actions).                                              |
+| `logic/save.ts`         | `createSave`, `parseSave`, `createSettings`, `parseSettings`. See [Save format](#save-format).                                              |
+| `logic/messages.ts`     | `SOLVED_MESSAGE`.                                                                                                                           |
+| `storage.ts`            | `localStorage` I/O for the save and the settings.                                                                                           |
+| `useAquariumEffects.ts` | All side effects: writes and deletes the save, writes the settings.                                                                         |
+| `AquariumScreen.tsx`    | Route component. Holds the state hook. The `createSeed` prop sets the seed source.                                                          |
+| `components/`           | `AquariumPicker`, `AquariumBoard`, `AquariumCell`, `AquariumClue`, `TapModeSwitch`, `ConfirmDialog`, `SolvedDialog`, `icons`.               |
+| `aquarium.css`          | All styles. Class names start with `aquarium-`.                                                                                             |
 
 ## Grid model
 
@@ -127,6 +132,66 @@ The logic solver knows the lowest and the highest possible water level of each a
 
 `countSolutions(puzzle, limit)` counts solutions by backtracking. It does not use the logic solver. The tests use it to check that each puzzle has exactly one solution.
 
+## Screen behavior
+
+| Input                  | Result                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| Tap a size or a level  | Selects that size or level on the picker.                                     |
+| Tap **Start**          | Starts a new game with the selected size and level.                           |
+| Tap **Water** or **X** | Sets the tap mode. A new game and a reload start with **Water**.              |
+| Tap a cell             | Places or removes the mark of the tap mode. See [Tap rule](#tap-rule).        |
+| Tap **New game**       | Opens the discard dialog if the board has a mark. Otherwise opens the picker. |
+| Tap **Hint**           | Shows one hint. See [Hints](#hints). The board does not change.               |
+
+The picker opens with the size and level of the last started game. Without saved settings, it opens with 6x6 Easy.
+
+When all clues match, the game is solved. The cells, the mode switch, and the **Hint** button are disabled, and the solved dialog opens. **Close** keeps the solved board visible. **New game** opens the picker. A save that loads as solved does not open the dialog.
+
+### Layout
+
+The layout is the same as in Takuzu, with these differences:
+
+- The column clues are above the board, and the row clues are at the left. Clues and board together are one square, at most 480 px wide. The clue column is as wide as one cell.
+- The mode switch is at the left of the **Hint** button. It has two parts: a water drop (**Water**) and a cross (**X**). The active part is highlighted.
+
+On a 390 px wide screen, a 12x12 cell is about 28 px wide.
+
+1 px grid lines separate the cells of one aquarium. 3 px walls separate the aquariums. The outer edge of the board has no wall. One SVG layer above the cells draws the walls. It does not catch taps.
+
+Water fills the full cell. The top water row of each aquarium shows a static wave. An X is a gray cross.
+
+The cell labels for screen readers include the aquarium number, which starts at 1, for example "Row 1, column 2, aquarium 3, water".
+
+### Colors
+
+| Part                | Dark theme | Light theme |
+| ------------------- | ---------- | ----------- |
+| Background          | `#111111`  | `#ffffff`   |
+| Empty cell          | `#2c2c2e`  | `#f2f2f7`   |
+| Grid line           | `#1a1a1a`  | `#d4d4dc`   |
+| Wall                | `#a1a1aa`  | `#3a3a3c`   |
+| Water               | `#2f7fd1`  | `#5aaef0`   |
+| X                   | `#8e8e93`  | `#8e8e93`   |
+| Clue error          | `#ff6b6b`  | `#d70015`   |
+| Dimmed clue         | `#6b6b70`  | `#a1a1aa`   |
+| Hint frame          | `#6cb6ff`  | `#0a66e8`   |
+| Hint frame on water | `#f5f5f5`  | `#1c1c1e`   |
+| Hint reason         | `#3f5f91`  | `#b9d3fa`   |
+
+### Clue marks
+
+The board gets the status of each clue on every render. See [Clue status](#clue-status). An `error` clue is red. A `complete` clue is dimmed. A dimmed clue does not mean that the correct cells have water. Cells have no error marks.
+
+### Hint marks
+
+| Mark        | Cells                                                              | Look                                   |
+| ----------- | ------------------------------------------------------------------ | -------------------------------------- |
+| Hint target | The targets of a `deduction` or `wrongMark` hint                   | A frame in the hint frame color.       |
+| Preview     | The targets of a `deduction` hint                                  | The water or the X at 40% opacity.     |
+| Hint reason | The clue, the empty cells, and the X cells of the line in the text | A background in the hint reason color. |
+
+Water cells of the reason line do not change. A tap on a cell clears the hint. A mode change keeps it. A reload does not restore it.
+
 ## Hints
 
 The reducer solves the puzzle with all four techniques, for every level. Then it calls `getHint(puzzle, marks, solution)`. The solution is not stored.
@@ -197,6 +262,8 @@ The game save is JSON in `localStorage` under the key `game-hub:aquarium:save`.
 
 The save does not hold the solution, the tap mode, the hint, or the dialog state. `parseSave` sets the tap mode to `'water'`, and sets `solved` from the marks.
 
+`useAquariumEffects` writes the save after every state change while a game that is not solved shows. It deletes the save on the picker and when the game is solved. Storage errors, such as a full or blocked `localStorage`, are ignored.
+
 `parseSave` rejects a save in these cases:
 
 - The version is not `1`.
@@ -207,4 +274,4 @@ The save does not hold the solution, the tap mode, the hint, or the dialog state
 
 ### Settings
 
-The settings are JSON in `localStorage` under the key `game-hub:aquarium:settings`: `{ version: 1, size, level }`. They hold the size and level of the last started game. `parseSettings` rejects settings with another version, an unsupported size, or an unknown level.
+The settings are JSON in `localStorage` under the key `game-hub:aquarium:settings`: `{ version: 1, size, level }`. They hold the size and level of the last started game. `useAquariumEffects` writes them when a game shows. `parseSettings` rejects settings with another version, an unsupported size, or an unknown level.
