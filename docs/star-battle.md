@@ -61,3 +61,41 @@ A level is the set of techniques that a puzzle can need. A Medium or Hard puzzle
 ### Exact solver
 
 `findSolutions` in `solver.ts` finds all solutions by search, up to a limit. Only tests use it, to prove that a puzzle has one solution.
+
+## Puzzle generation
+
+`generatePuzzle(request, seed)` in `generate.ts` makes a puzzle. The same seed gives the same puzzle.
+
+1. Place all stars at random by the row, column, and touch rules. This is the solution.
+2. Give each region its stars. For 2 stars, a path joins them. Then grow the regions at random until no cell is left.
+3. Run the logic solver of the level. The score is the number of cells that stay open.
+4. Move a random open cell to a neighbor region. Undo the move if the score increases. Stars never move, and regions stay connected.
+5. Repeat step 4 until the score is 0. After 150 moves without a better score, start again at step 1.
+6. For Medium and Hard, start again at step 1 if the lower level solves the puzzle.
+
+The function has no time limit.
+
+Generation time in milliseconds, measured with Node.js on the development Mac (seeds 1 to 100). The limit is 10,000 ms for p95.
+
+| Size  | Stars | Level  | Median | p95   | Maximum |
+| ----- | ----- | ------ | ------ | ----- | ------- |
+| 6×6   | 1     | Easy   | 0      | 2     | 4       |
+| 6×6   | 1     | Medium | 1      | 3     | 6       |
+| 6×6   | 1     | Hard   | 5      | 21    | 35      |
+| 8×8   | 1     | Easy   | 4      | 19    | 40      |
+| 8×8   | 1     | Medium | 6      | 20    | 27      |
+| 8×8   | 1     | Hard   | 14     | 80    | 158     |
+| 10×10 | 1     | Easy   | 27     | 157   | 228     |
+| 10×10 | 1     | Medium | 31     | 130   | 163     |
+| 10×10 | 1     | Hard   | 49     | 239   | 617     |
+| 10×10 | 2     | Easy   | 11     | 48    | 79      |
+| 10×10 | 2     | Medium | 25     | 124   | 202     |
+| 10×10 | 2     | Hard   | 22     | 92    | 173     |
+| 12×12 | 1     | Easy   | 506    | 2,025 | 3,817   |
+| 12×12 | 1     | Medium | 151    | 700   | 1,059   |
+| 12×12 | 1     | Hard   | 243    | 1,012 | 2,096   |
+| 12×12 | 2     | Easy   | 916    | 4,167 | 5,500   |
+| 12×12 | 2     | Medium | 907    | 3,438 | 6,638   |
+| 12×12 | 2     | Hard   | 519    | 1,910 | 3,129   |
+
+The exact solver confirmed one solution for each of these 1,800 puzzles.
