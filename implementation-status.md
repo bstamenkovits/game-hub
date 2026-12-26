@@ -31,7 +31,7 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | 6    | Hints                            | In review |                                                                                                                                                  |
 | 7    | Game state and reducer           | In review |                                                                                                                                                  |
 | 8    | Save, settings, storage          | In review |                                                                                                                                                  |
-| 9    | Effects hook and components      | Pending   |                                                                                                                                                  |
+| 9    | Effects hook and components      | In review |                                                                                                                                                  |
 | 10   | Styles                           | Pending   |                                                                                                                                                  |
 | 11   | Screen, integration tests, route | Pending   |                                                                                                                                                  |
 | 12   | Drag input                       | Pending   |                                                                                                                                                  |
