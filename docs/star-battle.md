@@ -155,3 +155,9 @@ Rows and columns have numbers in the text, from 1. Regions have no numbers on th
 
 - `parseSave` rejects a wrong version or shape, a star count that the size does not allow, and regions that are not connected.
 - Dialogs and hints are not saved. The save is deleted when the game is solved and when the picker or the loading view shows.
+
+## Worker
+
+`startGeneration.ts` starts `generator.worker.ts` with the request and the seed, and returns a function that stops the worker. The page stays responsive during the generation. The service worker caches the worker file, so generation also works offline.
+
+A new version of the app can remove the old worker file while the app is open. Then the generation fails, and the error text tells the player to restart the app.
