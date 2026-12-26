@@ -16,3 +16,25 @@ Status values: Pending, In review (implemented, waits for approval), Complete (a
 | 8    | Region colors, board, components | In review |                                                                                                                                                                                                                            |
 | 9    | Screen, effects, and drag input  | In review | The game header shows the size, star count, and level, without "Star Battle", so that it fits on a 320 px screen. Checked in headless Chrome with touch events. The iPhone test and the color review by the user are open. |
 | 10   | Registration and docs            | In review | Offline generation works in headless Chrome with the built app. The iPhone PWA test after the deploy is open.                                                                                                              |
+
+# Implementation status: Tents and Trees
+
+Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
+
+| Step | Description                      | Status    | Notes                                                                                                                                            |
+| ---- | -------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | Board model and RNG              | In review | Also adds the plan and review files.                                                                                                             |
+| 2    | Live checks                      | In review |                                                                                                                                                  |
+| 3    | `countSolutions`                 | In review |                                                                                                                                                  |
+| 4    | Logic solver                     | In review | Extra exports: `findSimplestStep` (used by the solver and the hints) and `CellMark`.                                                             |
+| 5    | Generator                        | In review | Measured 150 seeds for each size and level: all 1,800 puzzles have one solution. Slowest: 42 ms (12x12 Hard). Slowest 6x6 Hard seed: 77 (15 ms). |
+| 6    | Hints                            | In review |                                                                                                                                                  |
+| 7    | Game state and reducer           | In review |                                                                                                                                                  |
+| 8    | Save, settings, storage          | In review |                                                                                                                                                  |
+| 9    | Effects hook and components      | In review |                                                                                                                                                  |
+| 10   | Styles                           | In review | Visual check done in step 11.                                                                                                                    |
+| 11   | Screen, integration tests, route | In review | Rendered 12x12 with the real CSS at 320 px and 375 px in both themes: correct.                                                                   |
+| 12   | Drag input                       | In review | The iPhone check needs the user.                                                                                                                 |
+| 13   | Home page icon and entry         | In review |                                                                                                                                                  |
+| 14   | Docs                             | In review |                                                                                                                                                  |
+| 15   | Final checks                     | In review | `npm run check` and `npm run build` pass. The 12x12 game on an iPhone needs the user.                                                            |
