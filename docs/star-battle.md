@@ -116,3 +116,42 @@ If the logic solver cannot solve the puzzle, the text is "No hint available." Th
 The techniques `starNeighbors` and `unitFull` never show as a hint. `getHint` applies them to an internal copy of the board and shows the next step after them. A player who does not use marks also gets useful hints.
 
 Rows and columns have numbers in the text, from 1. Regions have no numbers on the board, so the text says "the highlighted region".
+
+## State and actions
+
+`logic/game.ts` holds the state and the pure reducer `reduceStarBattle`. The reducer returns the same object when nothing changes.
+
+| Screen       | State                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `picker`     | `size`, `starCount`, `level`                                                                          |
+| `generating` | `size`, `starCount`, `level`, `seed`, `failed`                                                        |
+| `game`       | `size`, `starCount`, `level`, `regions`, `cells`, `solved`, `confirmOpen`, `solvedDialogOpen`, `hint` |
+
+| Action              | Data               | Effect                                                                                               |
+| ------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `pickSize`          | `size`             | Changes the size. Sets the star count to 1 if the size does not allow 2.                             |
+| `pickStarCount`     | `starCount`        | Changes the star count, if the size allows it.                                                       |
+| `pickLevel`         | `level`            | Changes the level.                                                                                   |
+| `start`             | `seed`             | Shows the loading view. The effects hook starts the worker.                                          |
+| `puzzleReady`       | `seed`, `regions`  | Opens the game. Ignored if the seed is not the current one.                                          |
+| `generationFailed`  | `seed`             | Shows the error. Ignored if the seed is not the current one.                                         |
+| `cancelGeneration`  |                    | Goes back to the picker.                                                                             |
+| `tapCell`           | `cellIdx`          | Changes the cell: empty, mark, star, empty. Clears the hint. The last correct star solves the board. |
+| `paintCells`        | `cellIdxs`, `mode` | `mark` adds marks to empty cells. `erase` removes marks. Stars never change. Clears the hint.        |
+| `requestHint`       |                    | Shows a hint.                                                                                        |
+| `requestNewGame`    |                    | Opens the confirm dialog if the board has a star or a mark and is not solved. Else shows the picker. |
+| `confirmNewGame`    |                    | Shows the picker.                                                                                    |
+| `cancelNewGame`     |                    | Closes the confirm dialog.                                                                           |
+| `closeSolvedDialog` |                    | Closes the solved dialog. The board stays.                                                           |
+
+## Save format
+
+`storage.ts` reads and writes `localStorage`. If storage is blocked, the game works without a save.
+
+| Key                             | Content                                                              |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `game-hub:star-battle:save`     | `version` (1), `size`, `starCount`, `level`, `regions`, `cells`      |
+| `game-hub:star-battle:settings` | `version` (1), `size`, `starCount`, `level` of the last started game |
+
+- `parseSave` rejects a wrong version or shape, a star count that the size does not allow, and regions that are not connected.
+- Dialogs and hints are not saved. The save is deleted when the game is solved and when the picker or the loading view shows.
