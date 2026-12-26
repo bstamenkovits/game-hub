@@ -33,7 +33,7 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | 8    | Save, settings, storage          | In review |                                                                                                                                                  |
 | 9    | Effects hook and components      | In review |                                                                                                                                                  |
 | 10   | Styles                           | In review | Visual check done in step 11.                                                                                                                    |
-| 11   | Screen, integration tests, route | Pending   |                                                                                                                                                  |
+| 11   | Screen, integration tests, route | In review | Rendered 12x12 with the real CSS at 320 px and 375 px in both themes: correct.                                                                   |
 | 12   | Drag input                       | Pending   |                                                                                                                                                  |
 | 13   | Home page icon and entry         | Pending   |                                                                                                                                                  |
 | 14   | Docs                             | Pending   |                                                                                                                                                  |

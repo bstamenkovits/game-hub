@@ -48,6 +48,16 @@ describe('App routing', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
+  it('shows the Tents and Trees picker at /games/tents', () => {
+    window.localStorage.clear();
+    renderAt('/games/tents');
+
+    expect(
+      screen.getByRole('heading', { name: 'Tents and Trees' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  });
+
   it('shows the not-found page for an unknown path', () => {
     renderAt('/does-not-exist');
 
