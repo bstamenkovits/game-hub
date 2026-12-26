@@ -13,12 +13,14 @@ An aquarium can be empty, partly full, or full. Every puzzle has exactly one sol
 
 ## Files
 
-| Path                 | Contents                                                                                                    |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `logic/rng.ts`       | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Takuzu file.            |
-| `logic/board.ts`     | Types `Size` and `Puzzle`. `SIZES`, `isSize`, `getCellCount`, `getRowIdx`, `getColIdx`, `getLineIdxs`.      |
-| `logic/aquariums.ts` | Types `Aquarium`, `AquariumMark`, `CellMark`. `getAquariums`, `getCellMarks`, `tapMark`, `getWallSegments`. |
-| `logic/checks.ts`    | `countLineWater`, `getClueStatus`, `isBoardSolved`.                                                         |
+| Path                   | Contents                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logic/rng.ts`         | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Takuzu file.                                            |
+| `logic/board.ts`       | Types `Size` and `Puzzle`. `SIZES`, `isSize`, `getCellCount`, `getRowIdx`, `getColIdx`, `getLineIdxs`.                                      |
+| `logic/aquariums.ts`   | Types `Aquarium`, `AquariumMark`, `CellMark`. `getAquariums`, `getCellMarks`, `tapMark`, `getWallSegments`.                                 |
+| `logic/checks.ts`      | `countLineWater`, `getClueStatus`, `isBoardSolved`.                                                                                         |
+| `logic/solver.ts`      | `countSolutions(puzzle, limit)`.                                                                                                            |
+| `logic/logicSolver.ts` | `Technique`, `TECHNIQUE_ORDER`, `createPuzzleGeometry`, `findStep`, `solveByLogic`, `isSolvableByLogic`. See [Logic solver](#logic-solver). |
 
 ## Grid model
 
@@ -61,3 +63,32 @@ All other marks stay.
 | `open`     | All other cases.                                           |
 
 `isBoardSolved` is true when every line has exactly its clue count of water. X marks are not needed.
+
+## Levels
+
+| Level  | Techniques                                  |
+| ------ | ------------------------------------------- |
+| Easy   | `finishLine`                                |
+| Medium | Easy techniques and `lineLimit`             |
+| Hard   | Medium techniques, `combinations`, `whatIf` |
+
+### Logic solver
+
+The logic solver knows the lowest and the highest possible water level of each aquarium. A technique raises a lowest level (water) or lowers a highest level (X). The marks of the player give the same two levels, so the hints use the same code.
+
+| Technique      | Rule                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `finishLine`   | The line has its clue count of water, so its open cells are X. Or it needs all open cells, so they are water.                                |
+| `lineLimit`    | Water in one aquarium gives the line more than its clue. Or the line cannot reach its clue without water in that aquarium.                   |
+| `combinations` | Only some combinations of water levels give the line exactly its clue. A cell that no combination fills is X. A cell that all fill is water. |
+| `whatIf`       | A trial level leads to a line that cannot match its clue. The trial uses only `finishLine` and `lineLimit`.                                  |
+
+`combinations` finds steps only in rows. In a column, each level adds at most one water cell, so `lineLimit` already finds every step.
+
+`findStep(geometry, ranges, technique)` returns the first step of one technique. It goes over the lines (rows, then columns), then over the aquariums by index, and looks for X before water. `whatIf` goes over the aquariums only.
+
+`solveByLogic(geometry, techniques)` applies the simplest allowed technique that finds a step, until there is no step. It returns the full marks, or `null` when a water level stays open. All techniques are sound, so a full result is the only solution.
+
+`createPuzzleGeometry(puzzle)` prepares the data that the solver reads often. Create it once per puzzle.
+
+`countSolutions(puzzle, limit)` counts solutions by backtracking. It does not use the logic solver. The tests use it to check that each puzzle has exactly one solution.
