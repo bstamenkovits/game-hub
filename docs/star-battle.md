@@ -182,7 +182,7 @@ A new version of the app can remove the old worker file while the app is open. T
 - `getRegionColorIdxs` in `regionColors.ts` gives one of 6 colors to each region. Regions that share an edge have different colors. Two separate regions can have the same color.
 - The colors are CSS variables in `star-battle.css`, with a dark set and a light set.
 - A 3 px line separates the regions. It is centered on the 1 px grid gap, so it does not move the cell content.
-- A star is a filled circle at 60% of the cell. A mark is a small red × at 28% of the cell.
+- A star is a filled circle at 60% of the cell. A mark is a small red × at 15% of the cell.
 
 A cell background shows the first match:
 

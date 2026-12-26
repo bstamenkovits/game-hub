@@ -331,8 +331,8 @@
 /* Mark: a small red x in the cell center. */
 .star-battle-symbol--mark {
   display: flex;
-  width: 28%;
-  height: 28%;
+  width: 15%;
+  height: 15%;
   color: var(--star-battle-mark);
 }
 
