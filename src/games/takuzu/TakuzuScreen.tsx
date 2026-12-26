@@ -1,7 +1,7 @@
 import { useReducer } from 'react';
 import { Link } from 'react-router';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { ChevronLeftIcon, PlusIcon } from './components/icons';
+import { ChevronLeftIcon, LightbulbIcon, PlusIcon } from './components/icons';
 import { TakuzuBoard } from './components/TakuzuBoard';
 import {
   LEVEL_LABELS,
@@ -99,13 +99,25 @@ export function TakuzuScreen({
           </button>
         </header>
         <p className="takuzu-message" role="status">
-          {game.solved ? SOLVED_MESSAGE : ''}
+          {game.solved ? SOLVED_MESSAGE : (game.hint?.text ?? '')}
         </p>
       </div>
       <div className="takuzu-board-area">
         <TakuzuBoard game={game} dispatch={dispatch} />
       </div>
-      <div className="takuzu-bottom-area" />
+      <div className="takuzu-bottom-area">
+        <button
+          type="button"
+          className="takuzu-round-button"
+          aria-label="Hint"
+          disabled={game.solved}
+          onClick={() => {
+            dispatch({ type: 'requestHint' });
+          }}
+        >
+          <LightbulbIcon />
+        </button>
+      </div>
       {game.confirmOpen && <ConfirmDialog dispatch={dispatch} />}
     </main>
   );
