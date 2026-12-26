@@ -1,0 +1,325 @@
+/* Takuzu screen. All classes are prefixed `takuzu-`. */
+
+.takuzu-screen {
+  --takuzu-bg: #111111;
+  --takuzu-surface: #1c1c1f;
+  --takuzu-empty: #2c2c2e;
+  --takuzu-given: #3a3a3c;
+  --takuzu-grid-line: #1a1a1a;
+  --takuzu-text: #f5f5f5;
+  --takuzu-accent: #6cb6ff;
+  --takuzu-ring: #5ac8e0;
+  --takuzu-dot: #f5a623;
+  --takuzu-rule-break: #6e2a2e;
+  --takuzu-button: #2a2a30;
+  --takuzu-selected: #3f5f91;
+  --takuzu-danger: #8b2b2b;
+  --takuzu-backdrop: rgb(0 0 0 / 60%);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--takuzu-bg);
+  color: var(--takuzu-text);
+}
+
+/* Light theme: white page, light gray cells. */
+:root[data-theme='light'] .takuzu-screen {
+  --takuzu-bg: #ffffff;
+  --takuzu-surface: #ffffff;
+  --takuzu-empty: #f2f2f7;
+  --takuzu-given: #e2e2ea;
+  --takuzu-grid-line: #d4d4dc;
+  --takuzu-text: #1c1c1e;
+  --takuzu-accent: #0a66e8;
+  --takuzu-ring: #1f9fd0;
+  --takuzu-dot: #f0a020;
+  --takuzu-rule-break: #f6c9cb;
+  --takuzu-button: #f2f2f7;
+  --takuzu-selected: #b9d3fa;
+  --takuzu-danger: #d70015;
+  --takuzu-backdrop: rgb(0 0 0 / 30%);
+}
+
+/* Button reset. :where() keeps specificity at 0, so the takuzu- classes override it. */
+:where(.takuzu-screen button) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:where(.takuzu-screen button:disabled) {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* Picker */
+
+.takuzu-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+}
+
+.takuzu-title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.takuzu-option-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.takuzu-option-button {
+  min-width: 60px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--takuzu-button);
+  font-size: 1rem;
+}
+
+.takuzu-option-button[aria-pressed='true'] {
+  background: var(--takuzu-selected);
+  font-weight: 600;
+}
+
+.takuzu-start-button {
+  width: 220px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--takuzu-accent);
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.takuzu-link {
+  padding: 8px 4px;
+  color: var(--takuzu-accent);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+/* Game header and message */
+
+/* Fills the space above the board: header at the top, message centered below it.
+   Top area and bottom area grow by the same amount, so the board is in the screen center. */
+.takuzu-top-area {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.takuzu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 480px;
+  min-height: 40px;
+}
+
+.takuzu-header-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.takuzu-message {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* Board. The area is a size container, so the board is the largest square that fits. */
+.takuzu-board-area {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+/* Fills the space below the board, so the board stays in the screen center.
+   Holds the Hint button in its center. */
+.takuzu-bottom-area {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Rows and columns come from the board's inline style.
+   One rounded square: the 1px gap shows the board background as the grid lines. */
+.takuzu-board {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--takuzu-grid-line);
+  width: min(100cqw, 100cqh, 480px);
+  height: min(100cqw, 100cqh, 480px);
+}
+
+/* Cell: a square in the empty color. The symbol sits in its center. */
+.takuzu-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--takuzu-empty);
+}
+
+:where(.takuzu-screen .takuzu-cell:disabled) {
+  opacity: 1;
+}
+
+/* Given cell: lighter background. Givens and player symbols have the same size. */
+.takuzu-cell--given {
+  background: var(--takuzu-given);
+}
+
+/* Hint reason: a cell the hint text refers to. Comes before --rule-break, so red wins. */
+.takuzu-cell--hint-reason {
+  background: var(--takuzu-selected);
+}
+
+/* Rule break: red background. Comes after --given, so it wins on a given cell. */
+.takuzu-cell--rule-break {
+  background: var(--takuzu-rule-break);
+}
+
+/* Hint target: accent frame inside the cell. */
+.takuzu-cell--hint-target {
+  box-shadow: inset 0 0 0 2px var(--takuzu-accent);
+}
+
+/* Symbol: a circle in the cell center. */
+.takuzu-tile {
+  width: 60%;
+  height: 60%;
+  border-radius: 50%;
+}
+
+/* 'blue' tile: outlined ring. The gradient scales the ring width with the cell. */
+.takuzu-tile--blue {
+  background: radial-gradient(
+    closest-side,
+    transparent 66%,
+    var(--takuzu-ring) 69%,
+    var(--takuzu-ring) 97%,
+    transparent 100%
+  );
+}
+
+/* 'green' tile: filled dot. */
+.takuzu-tile--green {
+  background: var(--takuzu-dot);
+}
+
+.takuzu-tile--empty {
+  background: none;
+}
+
+/* Hint preview: the tile the hint places in an empty cell, faded. */
+.takuzu-tile--preview {
+  opacity: 0.4;
+}
+
+/* Icon-only button in the text color: Back to games, New game and Hint. */
+.takuzu-round-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--takuzu-text);
+}
+
+.takuzu-control {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--takuzu-button);
+  font-size: 1rem;
+}
+
+.takuzu-control--danger {
+  background: var(--takuzu-danger);
+  color: #ffffff;
+}
+
+/* Confirm dialog */
+
+.takuzu-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--takuzu-backdrop);
+}
+
+.takuzu-dialog {
+  width: 100%;
+  max-width: 320px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--takuzu-surface);
+}
+
+.takuzu-dialog-title {
+  margin: 0 0 16px;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.takuzu-dialog-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
