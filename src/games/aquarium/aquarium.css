@@ -1,0 +1,395 @@
+/* Aquarium screen. All classes are prefixed `aquarium-`. */
+
+.aquarium-screen {
+  --aquarium-bg: #111111;
+  --aquarium-surface: #1c1c1f;
+  --aquarium-empty: #2c2c2e;
+  --aquarium-grid-line: #1a1a1a;
+  --aquarium-text: #f5f5f5;
+  --aquarium-accent: #6cb6ff;
+  --aquarium-water: #2f7fd1;
+  --aquarium-wall: #a1a1aa;
+  --aquarium-cross: #ff6b6b;
+  --aquarium-conflict: #6e2a2e;
+  --aquarium-clue-error: #ff6b6b;
+  --aquarium-clue-complete: #6b6b70;
+  --aquarium-button: #2a2a30;
+  --aquarium-selected: #3f5f91;
+  --aquarium-danger: #8b2b2b;
+  --aquarium-backdrop: rgb(0 0 0 / 60%);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--aquarium-bg);
+  color: var(--aquarium-text);
+}
+
+/* Light theme: white page, light gray cells. */
+:root[data-theme='light'] .aquarium-screen {
+  --aquarium-bg: #ffffff;
+  --aquarium-surface: #ffffff;
+  --aquarium-empty: #f2f2f7;
+  --aquarium-grid-line: #d4d4dc;
+  --aquarium-text: #1c1c1e;
+  --aquarium-accent: #0a66e8;
+  --aquarium-water: #5aaef0;
+  --aquarium-wall: #3a3a3c;
+  --aquarium-cross: #d70015;
+  --aquarium-conflict: #f6c9cb;
+  --aquarium-clue-error: #d70015;
+  --aquarium-clue-complete: #a1a1aa;
+  --aquarium-button: #f2f2f7;
+  --aquarium-selected: #b9d3fa;
+  --aquarium-danger: #d70015;
+  --aquarium-backdrop: rgb(0 0 0 / 30%);
+}
+
+/* Button reset. :where() keeps specificity at 0, so the aquarium- classes override it. */
+:where(.aquarium-screen button) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:where(.aquarium-screen button:disabled) {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* Picker */
+
+.aquarium-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+}
+
+.aquarium-title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.aquarium-option-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.aquarium-option-button {
+  min-width: 60px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--aquarium-button);
+  font-size: 1rem;
+}
+
+.aquarium-option-button[aria-pressed='true'] {
+  background: var(--aquarium-selected);
+  font-weight: 600;
+}
+
+.aquarium-start-button {
+  width: 220px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--aquarium-accent);
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.aquarium-link {
+  padding: 8px 4px;
+  color: var(--aquarium-accent);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+/* Game header and message */
+
+/* Fills the space above the board: header at the top, message centered below it.
+   Top area and bottom area grow by the same amount, so the board is in the screen center. */
+.aquarium-top-area {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.aquarium-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 480px;
+  min-height: 40px;
+}
+
+.aquarium-header-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.aquarium-message {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* Board. The area is a size container, so the frame is the largest square that fits. */
+.aquarium-board-area {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+/* Fills the space below the board, so the board stays in the screen center.
+   Holds the Hint button in its center. */
+.aquarium-bottom-area {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Square that holds the clues and the board. The clue track is as wide as one cell. The board clips its corners, so the clues are outside it. */
+.aquarium-frame {
+  --aquarium-clue-track: calc(100% / (var(--aquarium-size) + 1));
+
+  display: grid;
+  grid-template-columns: var(--aquarium-clue-track) minmax(0, 1fr);
+  grid-template-rows: var(--aquarium-clue-track) minmax(0, 1fr);
+  width: min(100cqw, 100cqh, 480px);
+  height: min(100cqw, 100cqh, 480px);
+}
+
+/* Same tracks and gap as the board, so each clue is centered on its line. */
+.aquarium-column-clues,
+.aquarium-row-clues {
+  display: grid;
+  gap: 1px;
+}
+
+.aquarium-column-clues {
+  grid-area: 1 / 2;
+  grid-template-columns: repeat(var(--aquarium-size), minmax(0, 1fr));
+}
+
+.aquarium-row-clues {
+  grid-area: 2 / 1;
+  grid-template-rows: repeat(var(--aquarium-size), minmax(0, 1fr));
+}
+
+.aquarium-clue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: clamp(0.8125rem, calc(40cqw / var(--aquarium-size)), 1.25rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.aquarium-clue--complete {
+  color: var(--aquarium-clue-complete);
+}
+
+.aquarium-clue--error {
+  color: var(--aquarium-clue-error);
+}
+
+.aquarium-clue--hint-reason {
+  background: var(--aquarium-selected);
+}
+
+/* On the hint-reason background, a dimmed clue is not readable. */
+.aquarium-clue--hint-reason.aquarium-clue--complete {
+  color: var(--aquarium-text);
+}
+
+/* One rounded square: the 1px gap shows the board background as the grid lines. */
+.aquarium-board {
+  position: relative;
+  display: grid;
+  grid-area: 2 / 2;
+  grid-template-columns: repeat(var(--aquarium-size), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--aquarium-size), minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--aquarium-grid-line);
+}
+
+/* Cell: a square in the empty color. */
+.aquarium-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--aquarium-empty);
+}
+
+:where(.aquarium-screen .aquarium-cell:disabled) {
+  opacity: 1;
+}
+
+/* Hint reason: a cell without water in the line that the hint text names. */
+.aquarium-cell--hint-reason {
+  background: var(--aquarium-selected);
+}
+
+/* Conflict: a cross at or below water of the same aquarium. Red wins over the hint reason. */
+.aquarium-cell--conflict {
+  background: var(--aquarium-conflict);
+}
+
+/* Hint target: a frame above the mark. 1px of it can be under a wall. */
+.aquarium-cell--hint-target::after {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--aquarium-accent);
+  content: '';
+}
+
+/* The accent color has low contrast on water. */
+.aquarium-cell--water.aquarium-cell--hint-target::after {
+  border-color: var(--aquarium-text);
+}
+
+/* Water: the full cell. */
+.aquarium-mark--water {
+  position: absolute;
+  inset: 0;
+  background: var(--aquarium-water);
+}
+
+/* Cross: small, in the cell center. */
+.aquarium-mark--dry {
+  width: 15%;
+  height: 15%;
+  fill: none;
+  stroke: var(--aquarium-cross);
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+/* Hint preview: the mark that the hint places in an empty cell, faded. */
+.aquarium-mark--preview {
+  opacity: 0.4;
+}
+
+/* Walls between aquariums: one layer above the cells. Taps go through to the cells. */
+.aquarium-walls {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--aquarium-wall);
+  stroke-linecap: square;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.aquarium-walls path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Icon-only button in the text color: Back to games, New game and Hint. */
+.aquarium-round-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--aquarium-text);
+}
+
+.aquarium-control {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--aquarium-button);
+  font-size: 1rem;
+}
+
+.aquarium-control--danger {
+  background: var(--aquarium-danger);
+  color: #ffffff;
+}
+
+/* Confirm dialog */
+
+.aquarium-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--aquarium-backdrop);
+}
+
+.aquarium-dialog {
+  width: 100%;
+  max-width: 320px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--aquarium-surface);
+}
+
+.aquarium-dialog-title {
+  margin: 0 0 16px;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.aquarium-dialog-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
