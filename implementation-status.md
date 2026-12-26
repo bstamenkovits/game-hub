@@ -28,7 +28,7 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | 3    | `countSolutions`                 | In review |                                                                                                                                                  |
 | 4    | Logic solver                     | In review | Extra exports: `findSimplestStep` (used by the solver and the hints) and `CellMark`.                                                             |
 | 5    | Generator                        | In review | Measured 150 seeds for each size and level: all 1,800 puzzles have one solution. Slowest: 42 ms (12x12 Hard). Slowest 6x6 Hard seed: 77 (15 ms). |
-| 6    | Hints                            | Pending   |                                                                                                                                                  |
+| 6    | Hints                            | In review |                                                                                                                                                  |
 | 7    | Game state and reducer           | Pending   |                                                                                                                                                  |
 | 8    | Save, settings, storage          | Pending   |                                                                                                                                                  |
 | 9    | Effects hook and components      | Pending   |                                                                                                                                                  |
