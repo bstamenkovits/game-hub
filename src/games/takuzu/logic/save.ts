@@ -5,7 +5,7 @@ import { LEVELS, type Level } from './generate';
 
 /**
  * Save formats for `localStorage`.
- * Game save: the confirm dialog is not saved. A solved game is never saved.
+ * Game save: the confirm dialog and the solved dialog are not saved. A solved game is never saved.
  * Version 2 removed `checkMarks` and `rng`. Version 1 saves are discarded.
  * Settings: the size and level of the last started game.
  */
@@ -102,6 +102,7 @@ export function parseSave(data: unknown): GameState | null {
     values,
     solved: isBoardSolved(mergeBoard(givens, values), size),
     confirmOpen: false,
+    solvedDialogOpen: false,
     hint: null,
   };
 }

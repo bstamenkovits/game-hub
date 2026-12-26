@@ -12,6 +12,8 @@ export interface GameState {
   readonly values: Grid;
   readonly solved: boolean;
   readonly confirmOpen: boolean;
+  /** True from the tap that solves the board until the player closes the solved dialog. Not saved. */
+  readonly solvedDialogOpen: boolean;
   /** The shown hint. null when no hint shows. Not saved. */
   readonly hint: Hint | null;
 }
@@ -32,7 +34,8 @@ export type TakuzuAction =
   | { readonly type: 'requestHint' }
   | { readonly type: 'requestNewGame' }
   | { readonly type: 'confirmNewGame' }
-  | { readonly type: 'cancelNewGame' };
+  | { readonly type: 'cancelNewGame' }
+  | { readonly type: 'closeSolvedDialog' };
 
 export const DEFAULT_SIZE: Size = 6;
 export const DEFAULT_LEVEL: Level = 'easy';
@@ -51,6 +54,7 @@ export function createGame(size: Size, level: Level, seed: number): GameState {
     values: createEmptyGrid(size),
     solved: false,
     confirmOpen: false,
+    solvedDialogOpen: false,
     hint: null,
   };
 }
@@ -79,10 +83,12 @@ function tapCell(game: GameState, cellIdx: number): GameState {
   const values = game.values.map((value, valueIdx) =>
     valueIdx === cellIdx ? getNextCell(value) : value,
   );
+  const solved = isBoardSolved(mergeBoard(game.givens, values), game.size);
   return {
     ...game,
     values,
-    solved: isBoardSolved(mergeBoard(game.givens, values), game.size),
+    solved,
+    solvedDialogOpen: solved,
     hint: null,
   };
 }
@@ -154,6 +160,11 @@ function reduceGame(
         : state;
     case 'cancelNewGame':
       nextGame = game.confirmOpen ? { ...game, confirmOpen: false } : game;
+      break;
+    case 'closeSolvedDialog':
+      nextGame = game.solvedDialogOpen
+        ? { ...game, solvedDialogOpen: false }
+        : game;
       break;
   }
 

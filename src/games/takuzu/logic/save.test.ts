@@ -44,6 +44,7 @@ const GAME: GameState = {
   ),
   solved: false,
   confirmOpen: true,
+  solvedDialogOpen: true,
   hint: { kind: 'wrongTile', cellIdx: EMPTY_IDX, text: 'This dot is wrong.' },
 };
 
@@ -68,6 +69,7 @@ describe('parseSave', () => {
     expect(parseSave(createSaveData())).toEqual({
       ...GAME,
       confirmOpen: false,
+      solvedDialogOpen: false,
       hint: null,
     });
   });

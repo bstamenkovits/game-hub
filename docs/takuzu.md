@@ -14,24 +14,24 @@ Every puzzle has exactly one solution.
 
 ## Files
 
-| Path                      | Contents                                                                                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Sudoku file.                                            |
-| `logic/board.ts`          | Types `Size`, `Tile`, `Cell`, `Grid`. `SIZES`, `isSize`, `getRowIdx`, `getColIdx`, `getLineIdxs`, `createEmptyGrid`.                        |
-| `logic/checks.ts`         | `mergeBoard`, `isBoardFull`, `findRuleBreakIdxs`, `isBoardSolved`.                                                                          |
-| `logic/solver.ts`         | Work cells (`Int8Array`), `propagateForcedCells`, `countSolutions(grid, size, limit)`.                                                      |
-| `logic/logicSolver.ts`    | `Technique`, `TECHNIQUE_ORDER`, `solveByLogic(grid, size, techniques)`, `isSolvableByLogic(grid, size, techniques)`, `applyTechniqueOnce`.  |
-| `logic/hint.ts`           | `Hint`, `Deduction`, `NO_HINT_TEXT`, `findDeduction`, `findWrongTileIdx`, `getHint(board, solution, size)`. See [Hints](#hints).            |
-| `logic/generate.ts`       | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`.                                             |
-| `logic/messages.ts`       | `SOLVED_MESSAGE`.                                                                                                                           |
-| `logic/game.ts`           | State types, actions, `createGame`, `createPickerState`, `hasPlayerInput`, `reduceTakuzu`.                                                  |
-| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`, `SETTINGS_VERSION`, `createSettings`, `parseSettings`.                                           |
-| `storage.ts`              | `SAVE_KEY`, `SETTINGS_KEY`, `loadSave`, `writeSave`, `clearSave`, `loadSettings`, `writeSettings`.                                          |
-| `useTakuzuEffects.ts`     | The effects hook: save writes and settings writes.                                                                                          |
-| `TakuzuScreen.tsx`        | The screen. Holds `useReducer` and calls `useTakuzuEffects`.                                                                                |
-| `components/*.tsx`        | `TakuzuPicker`, `TakuzuBoard`, `TakuzuCell`, `ConfirmDialog`, icons. `ConfirmDialog` is a copy. `icons.tsx` is a copy plus `LightbulbIcon`. |
-| `takuzu.css`              | Screen styles. Every class starts with `takuzu-`.                                                                                           |
-| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu board in the game style: rings and dots, four lighter given cells.                                       |
+| Path                      | Contents                                                                                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Sudoku file.                                                            |
+| `logic/board.ts`          | Types `Size`, `Tile`, `Cell`, `Grid`. `SIZES`, `isSize`, `getRowIdx`, `getColIdx`, `getLineIdxs`, `createEmptyGrid`.                                        |
+| `logic/checks.ts`         | `mergeBoard`, `isBoardFull`, `findRuleBreakIdxs`, `isBoardSolved`.                                                                                          |
+| `logic/solver.ts`         | Work cells (`Int8Array`), `propagateForcedCells`, `countSolutions(grid, size, limit)`.                                                                      |
+| `logic/logicSolver.ts`    | `Technique`, `TECHNIQUE_ORDER`, `solveByLogic(grid, size, techniques)`, `isSolvableByLogic(grid, size, techniques)`, `applyTechniqueOnce`.                  |
+| `logic/hint.ts`           | `Hint`, `Deduction`, `NO_HINT_TEXT`, `findDeduction`, `findWrongTileIdx`, `getHint(board, solution, size)`. See [Hints](#hints).                            |
+| `logic/generate.ts`       | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`.                                                             |
+| `logic/messages.ts`       | `SOLVED_MESSAGE`.                                                                                                                                           |
+| `logic/game.ts`           | State types, actions, `createGame`, `createPickerState`, `hasPlayerInput`, `reduceTakuzu`.                                                                  |
+| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`, `SETTINGS_VERSION`, `createSettings`, `parseSettings`.                                                           |
+| `storage.ts`              | `SAVE_KEY`, `SETTINGS_KEY`, `loadSave`, `writeSave`, `clearSave`, `loadSettings`, `writeSettings`.                                                          |
+| `useTakuzuEffects.ts`     | The effects hook: save writes and settings writes.                                                                                                          |
+| `TakuzuScreen.tsx`        | The screen. Holds `useReducer` and calls `useTakuzuEffects`.                                                                                                |
+| `components/*.tsx`        | `TakuzuPicker`, `TakuzuBoard`, `TakuzuCell`, `ConfirmDialog`, `SolvedDialog`, icons. `ConfirmDialog` is a copy. `icons.tsx` is a copy plus `LightbulbIcon`. |
+| `takuzu.css`              | Screen styles. Every class starts with `takuzu-`.                                                                                                           |
+| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu board in the game style: rings and dots, four lighter given cells.                                                       |
 
 The Takuzu code does not import from `src/games/sudoku/`.
 
@@ -97,7 +97,14 @@ The screen makes the seed for a new game with `crypto.getRandomValues`. The `cre
 
 The picker opens with the size and level of the last started game. Without saved settings, it opens with 6x6 Easy.
 
-When the last tile makes a full board that breaks no rule, the game is solved. The status line shows "Solved". The cells and the **Hint** button are disabled. While a hint shows, the status line shows the hint text. The status line is empty at all other times.
+When the last tile makes a full board that breaks no rule, the game is solved. The cells and the **Hint** button are disabled. The solved dialog opens. It uses the same style as the discard dialog: the title "Solved" and two buttons:
+
+- **Close**: closes the dialog. The solved board stays visible and locked.
+- **New game**: opens the picker.
+
+The reducer sets `solvedDialogOpen` to `true` only on the tap that solves the board. The `closeSolvedDialog` action sets it to `false`. A save that loads as solved does not open the dialog.
+
+While a hint shows, the status line shows the hint text. The status line is empty at all other times.
 
 ### Layout
 
@@ -235,7 +242,7 @@ The game save is JSON in `localStorage` under the key `game-hub:takuzu:save`.
 | `givens`  | `size * size` cells: `'blue'`, `'green'`, or `null` |
 | `values`  | `size * size` cells: `'blue'`, `'green'`, or `null` |
 
-The save does not hold the solution, the dialog state, the hint, or the rule breaks. `parseSave` sets `hint` to `null`. Version 2 removed the `checkMarks` and `rng` fields of version 1. `parseSave` discards version 1 saves.
+The save does not hold the solution, the dialog state, the hint, or the rule breaks. `parseSave` sets `hint` to `null` and `confirmOpen` and `solvedDialogOpen` to `false`. Version 2 removed the `checkMarks` and `rng` fields of version 1. `parseSave` discards version 1 saves.
 
 `parseSave` sets `solved` from the board. A save with a full board that breaks no rule loads as solved.
 

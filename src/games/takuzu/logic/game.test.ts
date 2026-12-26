@@ -68,6 +68,7 @@ function createTestGame(overrides: Partial<GameState> = {}): GameState {
     values: createEmptyGrid(6),
     solved: false,
     confirmOpen: false,
+    solvedDialogOpen: false,
     hint: null,
     ...overrides,
   };
@@ -191,6 +192,7 @@ describe('tapCell', () => {
     );
 
     expect(game.solved).toBe(true);
+    expect(game.solvedDialogOpen).toBe(true);
   });
 
   it('does not solve a full board with a rule break', () => {
@@ -206,6 +208,7 @@ describe('tapCell', () => {
     );
 
     expect(game.solved).toBe(false);
+    expect(game.solvedDialogOpen).toBe(false);
   });
 
   it('is locked after a win', () => {
@@ -213,6 +216,47 @@ describe('tapCell', () => {
 
     expect(reduceTakuzu(state, { type: 'tapCell', cellIdx: EMPTY_IDX })).toBe(
       state,
+    );
+  });
+});
+
+describe('solved dialog', () => {
+  it('stays closed on a tap that does not solve the board', () => {
+    const game = getGame(
+      reduceTakuzu(createGameState(), { type: 'tapCell', cellIdx: EMPTY_IDX }),
+    );
+
+    expect(game.solvedDialogOpen).toBe(false);
+  });
+
+  it('close hides the dialog and keeps the solved board', () => {
+    const state = createGameState({
+      values: SOLVED_VALUES,
+      solved: true,
+      solvedDialogOpen: true,
+    });
+    const game = getGame(reduceTakuzu(state, { type: 'closeSolvedDialog' }));
+
+    expect(game.solvedDialogOpen).toBe(false);
+    expect(game.solved).toBe(true);
+    expect(game.values).toEqual(SOLVED_VALUES);
+  });
+
+  it('close without an open dialog does nothing', () => {
+    const state = createGameState();
+
+    expect(reduceTakuzu(state, { type: 'closeSolvedDialog' })).toBe(state);
+  });
+
+  it('new game from the open dialog goes to the picker', () => {
+    const state = createGameState({
+      values: SOLVED_VALUES,
+      solved: true,
+      solvedDialogOpen: true,
+    });
+
+    expect(reduceTakuzu(state, { type: 'requestNewGame' }).screen).toBe(
+      'picker',
     );
   });
 });

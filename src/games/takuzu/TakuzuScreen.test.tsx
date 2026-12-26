@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -312,9 +312,51 @@ describe('TakuzuScreen: win', () => {
 
     await tapCell(user, EMPTY_IDX, getTapCount(CORRECT_TILE));
 
-    expect(getStatus()).toHaveTextContent(SOLVED_MESSAGE);
     expect(getCell(EMPTY_IDX)).toBeDisabled();
     expect(window.localStorage.getItem(SAVE_KEY)).toBeNull();
+  });
+
+  it('shows the solved dialog instead of a status message', async () => {
+    writeSaveFor(createAlmostSolvedGame(EMPTY_IDX));
+    const user = userEvent.setup();
+    renderScreen();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await tapCell(user, EMPTY_IDX, getTapCount(CORRECT_TILE));
+
+    expect(
+      screen.getByRole('dialog', { name: SOLVED_MESSAGE }),
+    ).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('');
+  });
+
+  it('Close hides the solved dialog and keeps the locked board', async () => {
+    writeSaveFor(createAlmostSolvedGame(EMPTY_IDX));
+    const user = userEvent.setup();
+    renderScreen();
+    await tapCell(user, EMPTY_IDX, getTapCount(CORRECT_TILE));
+
+    const dialog = screen.getByRole('dialog', { name: SOLVED_MESSAGE });
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(getCell(EMPTY_IDX)).toBeDisabled();
+    expect(getCell(EMPTY_IDX)).toHaveAccessibleName(
+      new RegExp(TILE_LABELS[CORRECT_TILE]),
+    );
+  });
+
+  it('New game in the solved dialog goes to the picker', async () => {
+    writeSaveFor(createAlmostSolvedGame(EMPTY_IDX));
+    const user = userEvent.setup();
+    renderScreen();
+    await tapCell(user, EMPTY_IDX, getTapCount(CORRECT_TILE));
+
+    const dialog = screen.getByRole('dialog', { name: SOLVED_MESSAGE });
+    await user.click(within(dialog).getByRole('button', { name: 'New game' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
   it('shows no message for a full board with a rule break', async () => {
@@ -326,6 +368,7 @@ describe('TakuzuScreen: win', () => {
     await user.click(getCell(GREEN_IDX));
 
     expect(getStatus()).toHaveTextContent('');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(getCell(GREEN_IDX)).toBeEnabled();
     expect(getCell(GREEN_IDX)).toHaveAccessibleName(/rule break/);
   });

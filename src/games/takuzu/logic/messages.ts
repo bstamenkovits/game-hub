@@ -1,4 +1,4 @@
-/** Messages shown in the status line. */
+/** Messages shown to the player. */
 
-/** Shown when the board is full and breaks no rule. */
+/** Solved dialog title. Shown when the board is full and breaks no rule. */
 export const SOLVED_MESSAGE = 'Solved';

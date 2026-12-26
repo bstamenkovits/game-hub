@@ -2,6 +2,7 @@ import { useReducer } from 'react';
 import { Link } from 'react-router';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ChevronLeftIcon, LightbulbIcon, PlusIcon } from './components/icons';
+import { SolvedDialog } from './components/SolvedDialog';
 import { TakuzuBoard } from './components/TakuzuBoard';
 import {
   LEVEL_LABELS,
@@ -15,7 +16,6 @@ import {
   reduceTakuzu,
   type TakuzuState,
 } from './logic/game';
-import { SOLVED_MESSAGE } from './logic/messages';
 import { loadSave, loadSettings } from './storage';
 import { useTakuzuEffects } from './useTakuzuEffects';
 import './takuzu.css';
@@ -99,7 +99,7 @@ export function TakuzuScreen({
           </button>
         </header>
         <p className="takuzu-message" role="status">
-          {game.solved ? SOLVED_MESSAGE : (game.hint?.text ?? '')}
+          {game.hint?.text ?? ''}
         </p>
       </div>
       <div className="takuzu-board-area">
@@ -119,6 +119,7 @@ export function TakuzuScreen({
         </button>
       </div>
       {game.confirmOpen && <ConfirmDialog dispatch={dispatch} />}
+      {game.solvedDialogOpen && <SolvedDialog dispatch={dispatch} />}
     </main>
   );
 }
