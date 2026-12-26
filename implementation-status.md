@@ -24,7 +24,7 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | Step | Description                      | Status    | Notes                                |
 | ---- | -------------------------------- | --------- | ------------------------------------ |
 | 1    | Board model and RNG              | In review | Also adds the plan and review files. |
-| 2    | Live checks                      | Pending   |                                      |
+| 2    | Live checks                      | In review |                                      |
 | 3    | `countSolutions`                 | Pending   |                                      |
 | 4    | Logic solver                     | Pending   |                                      |
 | 5    | Generator                        | Pending   |                                      |
