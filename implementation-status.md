@@ -30,7 +30,7 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | 5    | Generator                        | In review | Measured 150 seeds for each size and level: all 1,800 puzzles have one solution. Slowest: 42 ms (12x12 Hard). Slowest 6x6 Hard seed: 77 (15 ms). |
 | 6    | Hints                            | In review |                                                                                                                                                  |
 | 7    | Game state and reducer           | In review |                                                                                                                                                  |
-| 8    | Save, settings, storage          | Pending   |                                                                                                                                                  |
+| 8    | Save, settings, storage          | In review |                                                                                                                                                  |
 | 9    | Effects hook and components      | Pending   |                                                                                                                                                  |
 | 10   | Styles                           | Pending   |                                                                                                                                                  |
 | 11   | Screen, integration tests, route | Pending   |                                                                                                                                                  |
