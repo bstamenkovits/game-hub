@@ -36,5 +36,5 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | 11   | Screen, integration tests, route | In review | Rendered 12x12 with the real CSS at 320 px and 375 px in both themes: correct.                                                                   |
 | 12   | Drag input                       | In review | The iPhone check needs the user.                                                                                                                 |
 | 13   | Home page icon and entry         | In review |                                                                                                                                                  |
-| 14   | Docs                             | Pending   |                                                                                                                                                  |
+| 14   | Docs                             | In review |                                                                                                                                                  |
 | 15   | Final checks                     | Pending   |                                                                                                                                                  |
