@@ -58,6 +58,16 @@ describe('App routing', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
+  it('shows the Aquarium picker at /games/aquarium', () => {
+    window.localStorage.clear();
+    renderAt('/games/aquarium');
+
+    expect(
+      screen.getByRole('heading', { name: 'Aquarium' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+  });
+
   it('shows the not-found page for an unknown path', () => {
     renderAt('/does-not-exist');
 

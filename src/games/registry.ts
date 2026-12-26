@@ -22,4 +22,9 @@ export const games: readonly GameEntry[] = [
     title: 'Tents and Trees',
     iconUrl: `${import.meta.env.BASE_URL}icons/tents.svg`,
   },
+  {
+    id: 'aquarium',
+    title: 'Aquarium',
+    iconUrl: `${import.meta.env.BASE_URL}icons/aquarium.svg`,
+  },
 ];
