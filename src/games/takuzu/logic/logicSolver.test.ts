@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyGrid, type Cell, type Grid } from './board';
+import { SIZES, createEmptyGrid, type Cell, type Grid } from './board';
+import { LEVELS, generatePuzzle } from './generate';
 import {
   TECHNIQUE_ORDER,
   applyTechniqueOnce,
   isSolvableByLogic,
+  solveByLogic,
   type Technique,
 } from './logicSolver';
 import { countSolutions } from './solver';
@@ -177,5 +179,33 @@ describe('isSolvableByLogic', () => {
         expect(countSolutions(grid, 6, 2)).toBe(1);
       }
     }
+  });
+});
+
+describe('solveByLogic', () => {
+  it.each(SIZES)(
+    'solves generated givens to the solution (size %i)',
+    (size) => {
+      for (const level of LEVELS) {
+        const { givens, solution } = generatePuzzle(size, level, 2024);
+
+        expect(solveByLogic(givens, size, TECHNIQUE_ORDER)).toEqual(solution);
+      }
+    },
+  );
+
+  it('returns null when the techniques cannot fill the grid', () => {
+    expect(solveByLogic(createEmptyGrid(6), 6, TECHNIQUE_ORDER)).toBeNull();
+  });
+
+  it('does not change the input grid', () => {
+    const grid = SOLUTION_6.map((cell, cellIdx) =>
+      cellIdx % 3 === 0 ? null : cell,
+    );
+    const copy = [...grid];
+
+    solveByLogic(grid, 6, TECHNIQUE_ORDER);
+
+    expect(grid).toEqual(copy);
   });
 });

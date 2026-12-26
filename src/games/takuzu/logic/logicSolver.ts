@@ -253,14 +253,15 @@ function applyTechnique(
 }
 
 /**
- * True when the allowed techniques fill the whole grid and the result breaks no rule.
+ * Solves `grid` with the allowed techniques. Returns the full grid when the techniques fill
+ * every cell and the result breaks no rule, else null. Does not change `grid`.
  * The solver always applies the simplest allowed technique that makes progress.
  */
-export function isSolvableByLogic(
+export function solveByLogic(
   grid: Grid,
   size: Size,
   techniques: readonly Technique[],
-): boolean {
+): Grid | null {
   const lineIdxs = getLineIdxs(size);
   const lineTechniques = TECHNIQUE_ORDER.filter((technique) =>
     techniques.includes(technique),
@@ -274,7 +275,20 @@ export function isSolvableByLogic(
         applyTechnique(cells, lineTechnique, lineIdxs, size) > 0,
     );
   }
-  return !cells.includes(EMPTY) && isBoardSolved(toGrid(cells), size);
+  if (cells.includes(EMPTY)) {
+    return null;
+  }
+  const solution = toGrid(cells);
+  return isBoardSolved(solution, size) ? solution : null;
+}
+
+/** True when the allowed techniques fill the whole grid and the result breaks no rule. */
+export function isSolvableByLogic(
+  grid: Grid,
+  size: Size,
+  techniques: readonly Technique[],
+): boolean {
+  return solveByLogic(grid, size, techniques) !== null;
 }
 
 /** Applies one technique to every line once. Returns the new grid. Does not change `grid`. */
