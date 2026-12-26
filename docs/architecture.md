@@ -28,6 +28,18 @@ A 60 fps loop can change data many times each second. Data that changes that oft
 
 Classes are not used. ESLint reports any class declaration in `src/` as an error.
 
+## Slow logic in a web worker
+
+A calculation that can take longer than a few frames runs in a web worker, so the page stays responsive. Star Battle generates its puzzles this way:
+
+- The logic stays a pure function in `logic/`. The worker file only calls it and sends the result.
+- The reducer has a loading state. The effects hook starts the worker when this state shows and stops it in the effect cleanup.
+- The start function is a prop of the screen. Tests pass a fake, because jsdom has no `Worker`.
+
+## Drag input
+
+A drag sends many pointer events. The effects hook keeps the drag in a `useRef` and dispatches an action only when the pointer enters another cell. The board gets the pointer handlers as props, so it stays free of hooks. See the [Star Battle reference](star-battle.md#drag).
+
 ## Routing
 
 `src/main.tsx` wraps the app in `BrowserRouter`. `App` holds only the routes. Tests wrap `App` in `MemoryRouter` and choose the start path.

@@ -2,6 +2,21 @@
 
 This page describes the Star Battle game in `src/games/star-battle/`.
 
+## Files
+
+| Path                      | Contents                                                          |
+| ------------------------- | ----------------------------------------------------------------- |
+| `StarBattleScreen.tsx`    | The screen: picker, loading view, and game.                       |
+| `useStarBattleEffects.ts` | All side effects: save, settings, generation, and drag.           |
+| `startGeneration.ts`      | Starts and stops the worker.                                      |
+| `generator.worker.ts`     | The web worker.                                                   |
+| `storage.ts`              | `localStorage` access.                                            |
+| `star-battle.css`         | All styles. Class names start with `star-battle-`.                |
+| `components/`             | Components without hooks.                                         |
+| `logic/`                  | Pure game logic. `puzzleFixtures.ts` holds puzzles for the tests. |
+
+`rng.ts`, the dialogs, and the icons are copies from Takuzu.
+
 ## Rules
 
 - The grid has size × size cells and is divided into `size` connected regions.
