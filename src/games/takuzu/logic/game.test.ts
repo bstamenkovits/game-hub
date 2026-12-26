@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyGrid, type Cell, type Grid } from './board';
+import { createEmptyGrid, getOtherTile, type Cell, type Grid } from './board';
 import { mergeBoard } from './checks';
+import { generatePuzzle } from './generate';
+import { NO_HINT_TEXT, getHint } from './hint';
 import {
   DEFAULT_LEVEL,
   DEFAULT_SIZE,
@@ -66,6 +68,7 @@ function createTestGame(overrides: Partial<GameState> = {}): GameState {
     values: createEmptyGrid(6),
     solved: false,
     confirmOpen: false,
+    hint: null,
     ...overrides,
   };
 }
@@ -132,6 +135,7 @@ describe('picker', () => {
     expect(game.values.every((value) => value === null)).toBe(true);
     expect(game.solved).toBe(false);
     expect(game.confirmOpen).toBe(false);
+    expect(game.hint).toBeNull();
     expect(game).not.toHaveProperty('solution');
   });
 
@@ -271,6 +275,98 @@ describe('new game', () => {
 
     expect(reduceTakuzu(state, { type: 'pickSize', size: 8 })).toBe(state);
     expect(reduceTakuzu(state, { type: 'start', seed: 1 })).toBe(state);
+  });
+});
+
+describe('requestHint', () => {
+  // GIVENS above cannot be solved by logic, so the hint tests use a generated puzzle.
+  const PUZZLE = generatePuzzle(6, 'easy', 1);
+  const PUZZLE_EMPTY_IDX = PUZZLE.givens.indexOf(null);
+  const PUZZLE_GIVEN_IDX = PUZZLE.givens.findIndex((given) => given !== null);
+  const PUZZLE_WRONG_TILE = getOtherTile(
+    PUZZLE.solution[PUZZLE_EMPTY_IDX] ?? 'blue',
+  );
+
+  function createHintState(overrides: Partial<GameState> = {}): TakuzuState {
+    return createGameState({ givens: PUZZLE.givens, ...overrides });
+  }
+
+  it('shows the hint for the current board', () => {
+    const game = getGame(
+      reduceTakuzu(createHintState(), { type: 'requestHint' }),
+    );
+
+    expect(game.hint).toEqual(getHint(PUZZLE.givens, PUZZLE.solution, 6));
+    expect(game.hint?.kind).toBe('deduction');
+  });
+
+  it('does not change the board', () => {
+    const game = getGame(
+      reduceTakuzu(createHintState(), { type: 'requestHint' }),
+    );
+
+    expect(game.values).toEqual(createEmptyGrid(6));
+    expect(game.givens).toBe(PUZZLE.givens);
+  });
+
+  it('reports a wrong player tile', () => {
+    const state = createHintState({
+      values: createEmptyGrid(6).map((value, cellIdx) =>
+        cellIdx === PUZZLE_EMPTY_IDX ? PUZZLE_WRONG_TILE : value,
+      ),
+    });
+    const game = getGame(reduceTakuzu(state, { type: 'requestHint' }));
+
+    expect(game.hint).toMatchObject({
+      kind: 'wrongTile',
+      cellIdx: PUZZLE_EMPTY_IDX,
+    });
+  });
+
+  it('is unavailable when the givens cannot be solved by logic', () => {
+    const game = getGame(
+      reduceTakuzu(createGameState(), { type: 'requestHint' }),
+    );
+
+    expect(game.hint).toEqual({ kind: 'unavailable', text: NO_HINT_TEXT });
+  });
+
+  it('does nothing on a solved game', () => {
+    const state = createGameState({ values: SOLVED_VALUES, solved: true });
+
+    expect(reduceTakuzu(state, { type: 'requestHint' })).toBe(state);
+  });
+
+  it('is ignored on the picker', () => {
+    const picker = freezeDeep(createPickerState(DEFAULT_SIZE, DEFAULT_LEVEL));
+
+    expect(reduceTakuzu(picker, { type: 'requestHint' })).toBe(picker);
+  });
+
+  it('a cell change clears the hint', () => {
+    const state = applyActions(createHintState(), [
+      { type: 'requestHint' },
+      { type: 'tapCell', cellIdx: PUZZLE_EMPTY_IDX },
+    ]);
+
+    expect(getGame(state).hint).toBeNull();
+  });
+
+  it('a tap on a given keeps the hint', () => {
+    const hintState = reduceTakuzu(createHintState(), { type: 'requestHint' });
+
+    expect(
+      reduceTakuzu(hintState, { type: 'tapCell', cellIdx: PUZZLE_GIVEN_IDX }),
+    ).toBe(hintState);
+  });
+
+  it('new game clears the hint', () => {
+    const state = applyActions(createHintState(), [
+      { type: 'requestHint' },
+      { type: 'requestNewGame' },
+    ]);
+
+    expect(state.screen).toBe('picker');
   });
 });
 

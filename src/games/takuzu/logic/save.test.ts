@@ -44,6 +44,7 @@ const GAME: GameState = {
   ),
   solved: false,
   confirmOpen: true,
+  hint: null,
 };
 
 function createSaveData(overrides: Record<string, unknown> = {}): unknown {

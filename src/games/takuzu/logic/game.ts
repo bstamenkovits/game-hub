@@ -1,6 +1,8 @@
 import { createEmptyGrid, type Cell, type Grid, type Size } from './board';
 import { isBoardSolved, mergeBoard } from './checks';
 import { generatePuzzle, type Level } from './generate';
+import { getHint, type Hint } from './hint';
+import { TECHNIQUE_ORDER, solveByLogic } from './logicSolver';
 
 export interface GameState {
   readonly size: Size;
@@ -10,6 +12,8 @@ export interface GameState {
   readonly values: Grid;
   readonly solved: boolean;
   readonly confirmOpen: boolean;
+  /** The shown hint. null when no hint shows. Not saved. */
+  readonly hint: Hint | null;
 }
 
 export type TakuzuState =
@@ -25,6 +29,7 @@ export type TakuzuAction =
   | { readonly type: 'pickLevel'; readonly level: Level }
   | { readonly type: 'start'; readonly seed: number }
   | { readonly type: 'tapCell'; readonly cellIdx: number }
+  | { readonly type: 'requestHint' }
   | { readonly type: 'requestNewGame' }
   | { readonly type: 'confirmNewGame' }
   | { readonly type: 'cancelNewGame' };
@@ -46,6 +51,7 @@ export function createGame(size: Size, level: Level, seed: number): GameState {
     values: createEmptyGrid(size),
     solved: false,
     confirmOpen: false,
+    hint: null,
   };
 }
 
@@ -77,7 +83,22 @@ function tapCell(game: GameState, cellIdx: number): GameState {
     ...game,
     values,
     solved: isBoardSolved(mergeBoard(game.givens, values), game.size),
+    hint: null,
   };
+}
+
+/** Shows a hint for the current board. The solution comes from the givens and is not stored. */
+function requestHint(game: GameState): GameState {
+  if (game.solved) {
+    return game;
+  }
+  const solution = solveByLogic(game.givens, game.size, TECHNIQUE_ORDER);
+  const hint = getHint(
+    mergeBoard(game.givens, game.values),
+    solution,
+    game.size,
+  );
+  return hint === null ? game : { ...game, hint };
 }
 
 function reducePicker(
@@ -117,6 +138,9 @@ function reduceGame(
       return state;
     case 'tapCell':
       nextGame = tapCell(game, action.cellIdx);
+      break;
+    case 'requestHint':
+      nextGame = requestHint(game);
       break;
     case 'requestNewGame':
       if (game.solved || !hasPlayerInput(game)) {

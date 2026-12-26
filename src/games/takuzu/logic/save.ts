@@ -102,6 +102,7 @@ export function parseSave(data: unknown): GameState | null {
     values,
     solved: isBoardSolved(mergeBoard(givens, values), size),
     confirmOpen: false,
+    hint: null,
   };
 }
 
