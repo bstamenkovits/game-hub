@@ -7,4 +7,9 @@ export const games: readonly GameEntry[] = [
     title: 'Sudoku',
     iconUrl: `${import.meta.env.BASE_URL}icons/sudoku.svg`,
   },
+  {
+    id: 'takuzu',
+    title: 'Takuzu',
+    iconUrl: `${import.meta.env.BASE_URL}icons/takuzu.svg`,
+  },
 ];
