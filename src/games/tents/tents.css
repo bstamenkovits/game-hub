@@ -1,0 +1,354 @@
+/* Tents and Trees screen. All classes are prefixed `tents-`. */
+
+.tents-screen {
+  --tents-bg: #111111;
+  --tents-surface: #1c1c1f;
+  --tents-empty: #2c2c2e;
+  --tents-grass: #24402c;
+  --tents-grid-line: #1a1a1a;
+  --tents-text: #f5f5f5;
+  --tents-accent: #6cb6ff;
+  --tents-tree: #4cc26a;
+  --tents-trunk: #a9784f;
+  --tents-tent: #f5a623;
+  --tents-door: #a85f0c;
+  --tents-clue-complete: #6e6e73;
+  --tents-clue-error: #ff6b6b;
+  --tents-rule-break: #6e2a2e;
+  --tents-button: #2a2a30;
+  --tents-selected: #3f5f91;
+  --tents-danger: #8b2b2b;
+  --tents-backdrop: rgb(0 0 0 / 60%);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--tents-bg);
+  color: var(--tents-text);
+}
+
+/* Light theme: white page, light gray cells. */
+:root[data-theme='light'] .tents-screen {
+  --tents-bg: #ffffff;
+  --tents-surface: #ffffff;
+  --tents-empty: #f2f2f7;
+  --tents-grass: #cfe8d3;
+  --tents-grid-line: #d4d4dc;
+  --tents-text: #1c1c1e;
+  --tents-accent: #0a66e8;
+  --tents-tree: #2e8b47;
+  --tents-trunk: #7a4e2b;
+  --tents-tent: #d97a00;
+  --tents-door: #8a4a00;
+  --tents-clue-complete: #a0a0a8;
+  --tents-clue-error: #d70015;
+  --tents-rule-break: #f6c9cb;
+  --tents-button: #f2f2f7;
+  --tents-selected: #b9d3fa;
+  --tents-danger: #d70015;
+  --tents-backdrop: rgb(0 0 0 / 30%);
+}
+
+/* Button reset. :where() keeps specificity at 0, so the tents- classes override it. */
+:where(.tents-screen button) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:where(.tents-screen button:disabled) {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* Picker */
+
+.tents-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+}
+
+.tents-title {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.tents-option-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.tents-option-button {
+  min-width: 60px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tents-button);
+  font-size: 1rem;
+}
+
+.tents-option-button[aria-pressed='true'] {
+  background: var(--tents-selected);
+  font-weight: 600;
+}
+
+.tents-start-button {
+  width: 220px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tents-accent);
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.tents-link {
+  padding: 8px 4px;
+  color: var(--tents-accent);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+/* Game header and message */
+
+/* Fills the space above the board: header at the top, message centered below it.
+   Top area and bottom area grow by the same amount, so the board is in the screen center. */
+.tents-top-area {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.tents-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 480px;
+  min-height: 40px;
+}
+
+.tents-header-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.tents-message {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* Board. The area is a size container, so the board is the largest square that fits. */
+.tents-board-area {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+/* Fills the space below the board, so the board stays in the screen center.
+   Holds the Hint button in its center. */
+.tents-bottom-area {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Clues at the top and left, cells in the rest. Rows and columns come from inline styles. */
+.tents-board {
+  display: grid;
+  width: min(100cqw, 100cqh, 480px);
+  height: min(100cqw, 100cqh, 480px);
+}
+
+.tents-clues {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The top left corner of the board stays empty. */
+.tents-clues--columns {
+  grid-column: 2;
+}
+
+.tents-clue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.tents-clue--complete {
+  color: var(--tents-clue-complete);
+}
+
+.tents-clue--error {
+  color: var(--tents-clue-error);
+}
+
+.tents-clue--hint-reason {
+  background: var(--tents-selected);
+  color: var(--tents-text);
+}
+
+/* One rounded square: the 1px gap shows the background as the grid lines. */
+.tents-cells {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--tents-grid-line);
+}
+
+/* Cell: a square in the empty color. The icon sits in its center. */
+.tents-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--tents-empty);
+}
+
+:where(.tents-screen .tents-cell:disabled) {
+  opacity: 1;
+}
+
+/* Grass, tree and tent cells, and the preview of a grass hint. */
+.tents-cell--grass {
+  background: var(--tents-grass);
+}
+
+/* Hint reason: a cell the hint text refers to. Comes after --grass, so it wins. */
+.tents-cell--hint-reason {
+  background: var(--tents-selected);
+}
+
+/* Rule break: red background. Comes last, so it always wins. */
+.tents-cell--rule-break {
+  background: var(--tents-rule-break);
+}
+
+/* Hint target: accent frame inside the cell. */
+.tents-cell--hint-target {
+  box-shadow: inset 0 0 0 2px var(--tents-accent);
+}
+
+/* Tree and tent. A press must not target the icon, because a new mark can remove it. */
+.tents-icon {
+  width: 72%;
+  height: 72%;
+  pointer-events: none;
+}
+
+/* Hint preview: the tent the hint places in an empty cell, faded. */
+.tents-cell--tent-preview .tents-icon {
+  opacity: 0.4;
+}
+
+/* Icon-only button in the text color: Back to games, New game and Hint. */
+.tents-round-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tents-text);
+}
+
+.tents-control {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tents-button);
+  font-size: 1rem;
+}
+
+.tents-control--danger {
+  background: var(--tents-danger);
+  color: #ffffff;
+}
+
+/* Confirm dialog */
+
+.tents-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--tents-backdrop);
+}
+
+.tents-dialog {
+  width: 100%;
+  max-width: 320px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--tents-surface);
+}
+
+.tents-dialog-title {
+  margin: 0 0 16px;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.tents-dialog-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
