@@ -14,23 +14,24 @@ Every puzzle has exactly one solution.
 
 ## Files
 
-| Path                      | Contents                                                                                                             |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Sudoku file.                     |
-| `logic/board.ts`          | Types `Size`, `Tile`, `Cell`, `Grid`. `SIZES`, `isSize`, `getRowIdx`, `getColIdx`, `getLineIdxs`, `createEmptyGrid`. |
-| `logic/checks.ts`         | `mergeBoard`, `isBoardFull`, `findRuleBreakIdxs`, `isBoardSolved`.                                                   |
-| `logic/solver.ts`         | Work cells (`Int8Array`), `propagateForcedCells`, `countSolutions(grid, size, limit)`.                               |
-| `logic/logicSolver.ts`    | `Technique`, `TECHNIQUE_ORDER`, `isSolvableByLogic(grid, size, techniques)`, `applyTechniqueOnce`.                   |
-| `logic/generate.ts`       | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`.                      |
-| `logic/messages.ts`       | `SOLVED_MESSAGE`.                                                                                                    |
-| `logic/game.ts`           | State types, actions, `createGame`, `createPickerState`, `hasPlayerInput`, `reduceTakuzu`.                           |
-| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`, `SETTINGS_VERSION`, `createSettings`, `parseSettings`.                    |
-| `storage.ts`              | `SAVE_KEY`, `SETTINGS_KEY`, `loadSave`, `writeSave`, `clearSave`, `loadSettings`, `writeSettings`.                   |
-| `useTakuzuEffects.ts`     | The effects hook: save writes and settings writes.                                                                   |
-| `TakuzuScreen.tsx`        | The screen. Holds `useReducer` and calls `useTakuzuEffects`.                                                         |
-| `components/*.tsx`        | `TakuzuPicker`, `TakuzuBoard`, `TakuzuCell`, `ConfirmDialog`, icons. `ConfirmDialog` and icons are copies.           |
-| `takuzu.css`              | Screen styles. Every class starts with `takuzu-`.                                                                    |
-| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu board in the game style: rings and dots, four lighter given cells.                |
+| Path                      | Contents                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `logic/rng.ts`            | Seeded PRNG (mulberry32): `getNextRandom`, `getRandomInt`, `shuffle`. A copy of the Sudoku file.                                            |
+| `logic/board.ts`          | Types `Size`, `Tile`, `Cell`, `Grid`. `SIZES`, `isSize`, `getRowIdx`, `getColIdx`, `getLineIdxs`, `createEmptyGrid`.                        |
+| `logic/checks.ts`         | `mergeBoard`, `isBoardFull`, `findRuleBreakIdxs`, `isBoardSolved`.                                                                          |
+| `logic/solver.ts`         | Work cells (`Int8Array`), `propagateForcedCells`, `countSolutions(grid, size, limit)`.                                                      |
+| `logic/logicSolver.ts`    | `Technique`, `TECHNIQUE_ORDER`, `solveByLogic(grid, size, techniques)`, `isSolvableByLogic(grid, size, techniques)`, `applyTechniqueOnce`.  |
+| `logic/hint.ts`           | `Hint`, `Deduction`, `NO_HINT_TEXT`, `findDeduction`, `findWrongTileIdx`, `getHint(board, solution, size)`. See [Hints](#hints).            |
+| `logic/generate.ts`       | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`.                                             |
+| `logic/messages.ts`       | `SOLVED_MESSAGE`.                                                                                                                           |
+| `logic/game.ts`           | State types, actions, `createGame`, `createPickerState`, `hasPlayerInput`, `reduceTakuzu`.                                                  |
+| `logic/save.ts`           | `SAVE_VERSION`, `createSave`, `parseSave`, `SETTINGS_VERSION`, `createSettings`, `parseSettings`.                                           |
+| `storage.ts`              | `SAVE_KEY`, `SETTINGS_KEY`, `loadSave`, `writeSave`, `clearSave`, `loadSettings`, `writeSettings`.                                          |
+| `useTakuzuEffects.ts`     | The effects hook: save writes and settings writes.                                                                                          |
+| `TakuzuScreen.tsx`        | The screen. Holds `useReducer` and calls `useTakuzuEffects`.                                                                                |
+| `components/*.tsx`        | `TakuzuPicker`, `TakuzuBoard`, `TakuzuCell`, `ConfirmDialog`, icons. `ConfirmDialog` is a copy. `icons.tsx` is a copy plus `LightbulbIcon`. |
+| `takuzu.css`              | Screen styles. Every class starts with `takuzu-`.                                                                                           |
+| `public/icons/takuzu.svg` | Home page icon: a 4x4 valid Takuzu board in the game style: rings and dots, four lighter given cells.                                       |
 
 The Takuzu code does not import from `src/games/sudoku/`.
 
@@ -70,6 +71,8 @@ For seeds 1 and 2024, every size and level generates in less than 70 ms on a dev
 
 All techniques are sound. Thus a filled grid is the only solution.
 
+`solveByLogic(grid, size, techniques)` runs the same loop and returns the filled grid, or `null` when the techniques cannot fill the grid. `isSolvableByLogic` calls `solveByLogic`.
+
 | Technique       | Rule                                                                                                                                               |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pair`          | Two tiles of color X are next to each other. The empty cells on both ends get color Y.                                                             |
@@ -90,10 +93,11 @@ The screen makes the seed for a new game with `crypto.getRandomValues`. The `cre
 | Tap **Start**         | Starts a new game with the selected size and level.                                                       |
 | Tap a cell            | Cycles the cell: empty, blue, green, empty. A tap on a given does nothing. See [Rule check](#rule-check). |
 | Tap **New game**      | Opens the discard dialog if the board has a player tile. Otherwise opens the picker.                      |
+| Tap **Hint**          | Shows one hint. See [Hints](#hints). The board does not change.                                           |
 
 The picker opens with the size and level of the last started game. Without saved settings, it opens with 6x6 Easy.
 
-When the last tile makes a full board that breaks no rule, the game is solved. The status line shows "Solved". The cells are disabled. The status line is empty at all other times.
+When the last tile makes a full board that breaks no rule, the game is solved. The status line shows "Solved". The cells and the **Hint** button are disabled. While a hint shows, the status line shows the hint text. The status line is empty at all other times.
 
 ### Layout
 
@@ -102,23 +106,25 @@ From top to bottom:
 1. Header: the **Back to games** button (`<` icon) on the left, the title (for example "Takuzu · 8x8 · Medium") in the center, and the **New game** button (`+` icon) on the right.
 2. Message: centered in the space between the header and the board.
 3. Board: square, at most 480 px wide, in the vertical center of the screen.
-4. An empty area below the board. It has the same height as the area above the board, so the board stays in the vertical center.
+4. The bottom area: the **Hint** button (lightbulb icon) in its center. The bottom area has the same height as the area above the board, so the board stays in the vertical center.
 
-The board is one square with rounded corners and no outer border. 1 px grid lines separate the cells. Each cell is a square in the empty color. A given cell has a lighter background. A cell that breaks a rule has a red background, also on a given cell.
+The board is one square with rounded corners and no outer border. 1 px grid lines separate the cells. Each cell is a square in the empty color. A given cell has a lighter background. A cell that breaks a rule has a red background, also on a given cell. For hint marks, see [Hint marks](#hint-marks).
 
 A tile is a circle in the cell center, 60% of the cell. A `blue` tile shows as an outlined ring. A `green` tile shows as a filled orange dot. Givens and player tiles have the same size. The tile values in the logic stay `blue` and `green`. The cell labels for screen readers say `ring` and `dot`, for example "Row 1, column 2, ring, given".
 
 ### Colors
 
-| Part       | Dark theme | Light theme |
-| ---------- | ---------- | ----------- |
-| Background | `#111111`  | `#ffffff`   |
-| Empty cell | `#2c2c2e`  | `#f2f2f7`   |
-| Given cell | `#3a3a3c`  | `#e2e2ea`   |
-| Grid line  | `#1a1a1a`  | `#d4d4dc`   |
-| Ring       | `#5ac8e0`  | `#1f9fd0`   |
-| Dot        | `#f5a623`  | `#f0a020`   |
-| Rule break | `#6e2a2e`  | `#f6c9cb`   |
+| Part        | Dark theme | Light theme |
+| ----------- | ---------- | ----------- |
+| Background  | `#111111`  | `#ffffff`   |
+| Empty cell  | `#2c2c2e`  | `#f2f2f7`   |
+| Given cell  | `#3a3a3c`  | `#e2e2ea`   |
+| Grid line   | `#1a1a1a`  | `#d4d4dc`   |
+| Ring        | `#5ac8e0`  | `#1f9fd0`   |
+| Dot         | `#f5a623`  | `#f0a020`   |
+| Rule break  | `#6e2a2e`  | `#f6c9cb`   |
+| Hint frame  | `#6cb6ff`  | `#0a66e8`   |
+| Hint reason | `#3f5f91`  | `#b9d3fa`   |
 
 The app theme comes from the home page toggle. See [Theme](architecture.md#theme).
 
@@ -136,6 +142,66 @@ A tile that differs from the solution but breaks no rule is not marked.
 
 A mark goes away as soon as the cell no longer breaks a rule. A solved board has no marks.
 
+## Hints
+
+A tap on **Hint** dispatches `requestHint`. The reducer solves the givens with `solveByLogic(givens, size, TECHNIQUE_ORDER)`. Then it calls `getHint(board, solution, size)` on the merged board. The solution is not stored.
+
+Every generated puzzle is solvable by logic from its givens, so a solution is always found for a generated game. Only a hand-edited save, or a later generator change, can give givens that logic cannot solve.
+
+`getHint` returns the first match in this order:
+
+| Order | Case                                     | `kind`        | Target                          | Reason cells       |
+| ----- | ---------------------------------------- | ------------- | ------------------------------- | ------------------ |
+| 1     | The board is solved.                     | none (`null`) | none                            | none               |
+| 2     | The solution is `null`.                  | `unavailable` | none                            | none               |
+| 3     | A player tile differs from the solution. | `wrongTile`   | The first wrong tile, row-major | none               |
+| 4     | A technique finds a cell.                | `deduction`   | The found cell                  | See the text table |
+| 5     | No technique finds a cell.               | `fallback`    | The first empty cell, row-major | none               |
+
+For case 4, `getHint` tries all five techniques in `TECHNIQUE_ORDER`, for every level. The first technique that finds a cell wins. Inside one technique, the lines go in `getLineIdxs` order (rows, then columns), and the cells go in line order.
+
+The hint texts name the tiles "ring" (`blue`) and "dot" (`green`). Rows and columns count from 1. In the table, X is the tile in the reason and Y is the other tile.
+
+| Case            | Text                                                                                                                   | Reason cells                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `pair`          | "Two Xs are next to each other. A third X makes three in a row, so this cell is a Y."                                  | The two X cells.                                                                   |
+| `sandwich`      | "This cell is between two Xs. A X makes three in a row, so this cell is a Y."                                          | The two X cells.                                                                   |
+| `count`         | "Row N already has K Xs. So this cell is a Y."                                                                         | The X cells of the line.                                                           |
+| `advancedCount` | "Row N needs one more X. A X here makes all other empty cells Ys, which gives three Ys in a row. So this cell is a Y." | The three cells of the first run of three Ys in the trial line. Some can be empty. |
+| `uniqueLines`   | "Row N needs one ring and one dot. A X here makes row N equal to row M. So this cell is a Y."                          | The equal full line.                                                               |
+| `wrongTile`     | "This X is wrong."                                                                                                     | none                                                                               |
+| `fallback`      | "No simple step found. This cell must be a Y."                                                                         | none                                                                               |
+| `unavailable`   | "No hint available."                                                                                                   | none                                                                               |
+
+For a column, the texts say "Column N" and "column M".
+
+A `uniqueLines` hint shows only the first of the two empty cells.
+
+`hint.test.ts` plays every size and level for seeds 1 and 2024 hint by hint, until the board is solved. Every hint tile equals the solution tile. No hint in these games is a fallback.
+
+### Hint marks
+
+| Mark        | Cells                                                                  | Look                                                                 |
+| ----------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Hint target | The target of a `deduction`, `wrongTile`, or `fallback` hint           | A 2 px inset frame in the hint frame color.                          |
+| Preview     | The target of a `deduction` or `fallback` hint, when the cell is empty | The tile at 40% opacity.                                             |
+| Hint reason | The reason cells of a `deduction` hint                                 | A background in the hint reason color. A rule-break background wins. |
+
+The cell labels for screen readers add these parts:
+
+- ", hint: ring" or ", hint: dot" on a target with a preview.
+- ", hint" on a `wrongTile` target.
+- ", hint reason" on a reason cell.
+
+### Hint lifetime
+
+- A tap that changes a cell clears the hint.
+- A tap on a given keeps the hint.
+- **New game** discards the game and the hint.
+- A reload does not restore the hint.
+
+There is no hint limit and no hint counter.
+
 ## State and actions
 
 `reduceTakuzu(state, action)` is the reducer. The state is `{ screen: 'picker', size, level }` or `{ screen: 'game', game }`. When an action changes nothing, the reducer returns the same state object.
@@ -146,6 +212,7 @@ A mark goes away as soon as the cell no longer breaks a rule. A solved board has
 | `pickLevel`      | `level`   | Picker     |
 | `start`          | `seed`    | Picker     |
 | `tapCell`        | `cellIdx` | Game       |
+| `requestHint`    |           | Game       |
 | `requestNewGame` |           | Game       |
 | `confirmNewGame` |           | Game       |
 | `cancelNewGame`  |           | Game       |
@@ -153,6 +220,8 @@ A mark goes away as soon as the cell no longer breaks a rule. A solved board has
 The reducer ignores an action on the screen that does not handle it. **New game** opens the picker with the size and level of the current game.
 
 The game state does not hold the solution. The rule check and the win use the rules only.
+
+`GameState.hint` holds the shown hint, or `null`. `createGame` sets it to `null`.
 
 ## Save format
 
@@ -166,7 +235,7 @@ The game save is JSON in `localStorage` under the key `game-hub:takuzu:save`.
 | `givens`  | `size * size` cells: `'blue'`, `'green'`, or `null` |
 | `values`  | `size * size` cells: `'blue'`, `'green'`, or `null` |
 
-The save does not hold the solution, the dialog state, or the rule breaks. Version 2 removed the `checkMarks` and `rng` fields of version 1. `parseSave` discards version 1 saves.
+The save does not hold the solution, the dialog state, the hint, or the rule breaks. `parseSave` sets `hint` to `null`. Version 2 removed the `checkMarks` and `rng` fields of version 1. `parseSave` discards version 1 saves.
 
 `parseSave` sets `solved` from the board. A save with a full board that breaks no rule loads as solved.
 
