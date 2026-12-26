@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAquariums } from './aquariums';
+import { createLevelMarks, getAquariums } from './aquariums';
 import { SIZES, getCellCount, type Size } from './board';
 import { isBoardSolved } from './checks';
 import {
@@ -47,7 +47,9 @@ describe('generatePuzzle', () => {
 
         expect(puzzle.size).toBe(size);
         expect(puzzle.clues).toHaveLength(2 * size);
-        expect(isBoardSolved(puzzle, solution)).toBe(true);
+        expect(isBoardSolved(puzzle, createLevelMarks(puzzle, solution))).toBe(
+          true,
+        );
         expect(countSolutions(puzzle, 2)).toBe(1);
       });
 

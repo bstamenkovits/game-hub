@@ -39,20 +39,3 @@ export function LightbulbIcon() {
     </svg>
   );
 }
-
-export function WaterDropIcon() {
-  return (
-    <svg {...ICON_PROPS}>
-      <path d="M12 3.5c3.2 3.9 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.3-6.1 5.5-10z" />
-    </svg>
-  );
-}
-
-export function CrossIcon() {
-  return (
-    <svg {...ICON_PROPS}>
-      <path d="M6 6l12 12" />
-      <path d="M18 6L6 18" />
-    </svg>
-  );
-}

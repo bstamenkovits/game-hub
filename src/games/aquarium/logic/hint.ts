@@ -1,9 +1,9 @@
 import {
-  getAquariums,
+  createLevelMarks,
   getRowFromBottom,
   type Aquarium,
-  type AquariumMark,
   type CellMark,
+  type CellMarks,
 } from './aquariums';
 import { getRowIdx, type Puzzle, type Size } from './board';
 import { isBoardSolved } from './checks';
@@ -12,6 +12,7 @@ import {
   createPuzzleGeometry,
   findStep,
   getLevelRanges,
+  type LevelRange,
   type Step,
 } from './logicSolver';
 
@@ -19,8 +20,9 @@ import {
  * Hints. A hint shows the cells of one aquarium and why they must be water or X.
  *
  * Order of checks:
- * 1. The first aquarium (by index) with a mark that differs from the solution.
- * 2. The simplest technique in `TECHNIQUE_ORDER` that finds a step from the current marks.
+ * 1. The first mark (row-major) that differs from the solution.
+ * 2. Settling: water or a cross that already decides empty cells of its aquarium.
+ * 3. The simplest technique in `TECHNIQUE_ORDER` that finds a step from the current marks.
  *
  * There is no other case for a puzzle that logic can solve: if the techniques solve the empty
  * board, they also find a step from every board with correct marks.
@@ -32,13 +34,13 @@ export type Hint =
       readonly cellMark: CellMark;
       /** The cells that the step changes. */
       readonly targetIdxs: readonly number[];
-      /** The line that the text names. */
-      readonly lineIdx: number;
+      /** The line that the text names. null for a settling hint. */
+      readonly lineIdx: number | null;
       readonly text: string;
     }
   | {
       readonly kind: 'wrongMark';
-      /** One row of the aquarium. A tap there in the mode of the wrong mark removes it. */
+      /** The wrong cell. */
       readonly targetIdxs: readonly number[];
       readonly text: string;
     }
@@ -94,71 +96,90 @@ function getCellIdxsInRows(
 }
 
 function findWrongMarkHint(
+  puzzle: Puzzle,
+  cellMarks: CellMarks,
+  solution: readonly number[],
+): Hint | null {
+  const solutionMarks = createLevelMarks(puzzle, solution);
+  const wrongIdx = cellMarks.findIndex(
+    (cellMark, cellIdx) =>
+      cellMark !== null && cellMark !== solutionMarks[cellIdx],
+  );
+  if (wrongIdx < 0) return null;
+  return {
+    kind: 'wrongMark',
+    targetIdxs: [wrongIdx],
+    text: `This ${cellMarks[wrongIdx] === 'water' ? 'water' : 'X'} is wrong.`,
+  };
+}
+
+/** Finds empty cells below or beside water, then above or beside a cross, in one aquarium. */
+function findSettlingHint(
   aquariums: readonly Aquarium[],
-  marks: readonly AquariumMark[],
-  solution: readonly AquariumMark[],
+  ranges: readonly LevelRange[],
+  cellMarks: CellMarks,
   size: Size,
 ): Hint | null {
   for (const [aquariumIdx, aquarium] of aquariums.entries()) {
-    const mark = marks[aquariumIdx];
-    const solutionLevel = solution[aquariumIdx]?.waterRowCount;
-    if (mark === undefined || solutionLevel === undefined) continue;
-    if (mark.waterRowCount > solutionLevel) {
-      return {
-        kind: 'wrongMark',
-        targetIdxs: getCellIdxsInRows(
-          aquarium,
-          size,
-          solutionLevel,
-          solutionLevel + 1,
-        ),
-        text: 'This water is wrong.',
-      };
-    }
-    if (aquarium.height - mark.dryRowCount < solutionLevel) {
-      return {
-        kind: 'wrongMark',
-        targetIdxs: getCellIdxsInRows(
-          aquarium,
-          size,
-          solutionLevel - 1,
-          solutionLevel,
-        ),
-        text: 'This X is wrong.',
-      };
+    const range = ranges[aquariumIdx];
+    if (range === undefined) continue;
+    for (const [cellMark, startRow, endRow] of [
+      ['water', 0, range.minLevel],
+      ['dry', range.maxLevel, aquarium.height],
+    ] as const) {
+      const targetIdxs = getCellIdxsInRows(
+        aquarium,
+        size,
+        startRow,
+        endRow,
+      ).filter((cellIdx) => cellMarks[cellIdx] === null);
+      if (targetIdxs.length > 0) {
+        return {
+          kind: 'deduction',
+          cellMark,
+          targetIdxs,
+          lineIdx: null,
+          text: `Water settles in an aquarium. So these cells are ${cellMark === 'water' ? 'water' : 'X'}.`,
+        };
+      }
     }
   }
   return null;
 }
 
 /**
- * The hint for the current marks. `solution` is null when logic cannot solve the puzzle.
+ * The hint for the current marks. `solution` holds the water levels, and is null when logic cannot solve the puzzle.
  * Returns null only when the board is solved.
  */
 export function getHint(
   puzzle: Puzzle,
-  marks: readonly AquariumMark[],
-  solution: readonly AquariumMark[] | null,
+  cellMarks: CellMarks,
+  solution: readonly number[] | null,
 ): Hint | null {
-  if (isBoardSolved(puzzle, marks)) {
+  if (isBoardSolved(puzzle, cellMarks)) {
     return null;
   }
   if (solution === null) {
     return { kind: 'unavailable', text: NO_HINT_TEXT };
   }
-  const aquariums = getAquariums(puzzle);
-  const wrongMarkHint = findWrongMarkHint(
-    aquariums,
-    marks,
-    solution,
-    puzzle.size,
-  );
+  const wrongMarkHint = findWrongMarkHint(puzzle, cellMarks, solution);
   if (wrongMarkHint !== null) {
     return wrongMarkHint;
   }
 
   const geometry = createPuzzleGeometry(puzzle);
-  const ranges = getLevelRanges(geometry, marks);
+  const { aquariums } = geometry;
+  const ranges = getLevelRanges(geometry, cellMarks);
+  const settlingHint = findSettlingHint(
+    aquariums,
+    ranges,
+    cellMarks,
+    puzzle.size,
+  );
+  if (settlingHint !== null) {
+    return settlingHint;
+  }
+
   for (const technique of TECHNIQUE_ORDER) {
     const step = findStep(geometry, ranges, technique);
     if (step === null) continue;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createEmptyCellMarks } from './aquariums';
 import type { GameState } from './game';
 import {
   SAVE_VERSION,
@@ -21,12 +22,8 @@ const GAME: GameState = {
     aquariumIdxs: AQUARIUM_IDXS,
     clues: [0, 0, 0, 6, 6, 6, 3, 3, 3, 3, 3, 3],
   },
-  marks: [
-    { waterRowCount: 0, dryRowCount: 2 },
-    { waterRowCount: 1, dryRowCount: 1 },
-    { waterRowCount: 0, dryRowCount: 0 },
-  ],
-  tapMode: 'dry',
+  cellMarks: createEmptyCellMarks(6).with(0, 'dry').with(20, 'water'),
+  stroke: { startMark: null, lastIdx: 0, isDrag: true, isPressed: true },
   solved: false,
   confirmOpen: true,
   solvedDialogOpen: true,
@@ -38,14 +35,14 @@ function createSaveData(overrides: Record<string, unknown> = {}): unknown {
 }
 
 describe('createSave', () => {
-  it('stores the puzzle and the marks, without mode, dialogs or hint', () => {
+  it('stores the puzzle and the marks, without dialogs or hint', () => {
     expect(createSave(GAME)).toEqual({
       version: SAVE_VERSION,
       size: 6,
       level: 'hard',
       aquariumIdxs: AQUARIUM_IDXS,
       clues: GAME.puzzle.clues,
-      marks: GAME.marks,
+      cellMarks: GAME.cellMarks,
     });
   });
 });
@@ -54,7 +51,7 @@ describe('parseSave', () => {
   it('round-trips through JSON and resets the fields that are not saved', () => {
     expect(parseSave(createSaveData())).toEqual({
       ...GAME,
-      tapMode: 'water',
+      stroke: null,
       confirmOpen: false,
       solvedDialogOpen: false,
       hint: null,
@@ -62,9 +59,11 @@ describe('parseSave', () => {
   });
 
   it('marks a board with matching clues as solved', () => {
-    const marks = GAME.marks.with(2, { waterRowCount: 2, dryRowCount: 0 });
+    const cellMarks = GAME.cellMarks.map((_, cellIdx) =>
+      cellIdx >= 18 ? 'water' : null,
+    );
 
-    expect(parseSave(createSaveData({ marks }))?.solved).toBe(true);
+    expect(parseSave(createSaveData({ cellMarks }))?.solved).toBe(true);
   });
 
   it.each([
@@ -76,7 +75,8 @@ describe('parseSave', () => {
   });
 
   it.each([
-    ['another version', { version: 2 }],
+    ['version 1', { version: 1 }],
+    ['another version', { version: 3 }],
     ['an unsupported size', { size: 7 }],
     ['an unknown level', { level: 'expert' }],
     ['aquariums of the wrong length', { aquariumIdxs: [0, 0] }],
@@ -88,13 +88,7 @@ describe('parseSave', () => {
       'a gap in the aquarium indices',
       { aquariumIdxs: AQUARIUM_IDXS.map((idx) => (idx === 2 ? 3 : idx)) },
     ],
-    [
-      'an aquarium of one cell',
-      {
-        aquariumIdxs: AQUARIUM_IDXS.with(0, 3),
-        marks: [...GAME.marks, { waterRowCount: 0, dryRowCount: 0 }],
-      },
-    ],
+    ['an aquarium of one cell', { aquariumIdxs: AQUARIUM_IDXS.with(0, 3) }],
     [
       'an aquarium that is not connected',
       { aquariumIdxs: AQUARIUM_IDXS.with(0, 2) },
@@ -102,16 +96,8 @@ describe('parseSave', () => {
     ['clues of the wrong length', { clues: [1, 2] }],
     ['a clue above the size', { clues: GAME.puzzle.clues.with(0, 7) }],
     ['a clue below 0', { clues: GAME.puzzle.clues.with(0, -1) }],
-    ['marks of the wrong length', { marks: GAME.marks.slice(1) }],
-    ['a mark that is not an object', { marks: GAME.marks.map(() => 1) }],
-    [
-      'more marked rows than the aquarium has',
-      { marks: GAME.marks.with(0, { waterRowCount: 1, dryRowCount: 2 }) },
-    ],
-    [
-      'a negative row count',
-      { marks: GAME.marks.with(0, { waterRowCount: -1, dryRowCount: 0 }) },
-    ],
+    ['marks of the wrong length', { cellMarks: [null] }],
+    ['an unknown mark', { cellMarks: GAME.cellMarks.map(() => 'fish') }],
   ])('rejects %s', (_, overrides) => {
     expect(parseSave(createSaveData(overrides))).toBeNull();
   });

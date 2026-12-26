@@ -1,4 +1,5 @@
 import {
+  getCellCount,
   getColIdx,
   getNeighborIdxs,
   getRowIdx,
@@ -7,15 +8,18 @@ import {
 } from './board';
 
 /**
- * Aquariums and player marks.
+ * Aquariums and cell marks.
  *
- * Water settles, so the water of an aquarium is always its lowest rows, and the cells
- * without water are always its highest rows. One mark per aquarium holds both row counts.
- * No mark can break the settling rule.
+ * Water settles, so the water of a solved aquarium is always its lowest rows. The water level
+ * is the number of rows with water, from 0 to the aquarium height. The player marks single
+ * cells, so the marks can break this rule. See `checks.ts`.
  */
 
-/** A cell mark. 'dry' is a cell without water. It shows as an X. */
+/** 'dry' is a cell without water. It shows as a cross. */
 export type CellMark = 'water' | 'dry';
+
+/** The mark of every cell, row-major. null is an empty cell. */
+export type CellMarks = readonly (CellMark | null)[];
 
 export interface Aquarium {
   /** Board row of the highest cells. */
@@ -24,14 +28,6 @@ export interface Aquarium {
   readonly height: number;
   /** Cells in row-major order. */
   readonly cellIdxs: readonly number[];
-}
-
-/** Marks of one aquarium. `waterRowCount + dryRowCount` is at most the aquarium height. */
-export interface AquariumMark {
-  /** Rows with water, counted from the bottom. */
-  readonly waterRowCount: number;
-  /** Rows without water, counted from the top. */
-  readonly dryRowCount: number;
 }
 
 export type AquariumGrid = Pick<Puzzle, 'size' | 'aquariumIdxs'>;
@@ -66,13 +62,8 @@ export function isConnected(aquarium: Aquarium, size: Size): boolean {
   return unreachedIdxs.size === 0;
 }
 
-export function createEmptyMarks(
-  aquariumCount: number,
-): readonly AquariumMark[] {
-  return Array.from({ length: aquariumCount }, () => ({
-    waterRowCount: 0,
-    dryRowCount: 0,
-  }));
+export function createEmptyCellMarks(size: Size): CellMarks {
+  return new Array<CellMark | null>(getCellCount(size)).fill(null);
 }
 
 /** Row of a board row inside its aquarium. 0 is the bottom row. */
@@ -80,62 +71,20 @@ export function getRowFromBottom(aquarium: Aquarium, rowIdx: number): number {
   return aquarium.topRowIdx + aquarium.height - 1 - rowIdx;
 }
 
-/** The mark of one aquarium row, or null when the row is empty. */
-export function getRowMark(
-  aquarium: Aquarium,
-  mark: AquariumMark,
-  rowFromBottom: number,
-): CellMark | null {
-  if (rowFromBottom < mark.waterRowCount) return 'water';
-  if (rowFromBottom >= aquarium.height - mark.dryRowCount) return 'dry';
-  return null;
-}
-
-/** The mark of every cell, row-major. null is an empty cell. */
-export function getCellMarks(
-  puzzle: AquariumGrid,
-  marks: readonly AquariumMark[],
-): readonly (CellMark | null)[] {
-  const aquariums = getAquariums(puzzle);
-  return puzzle.aquariumIdxs.map((aquariumIdx, cellIdx) => {
+/** The marks of a full board with these water levels, one per aquarium. */
+export function createLevelMarks(
+  grid: AquariumGrid,
+  waterLevels: readonly number[],
+): readonly CellMark[] {
+  const aquariums = getAquariums(grid);
+  return grid.aquariumIdxs.map((aquariumIdx, cellIdx) => {
     const aquarium = aquariums[aquariumIdx];
-    const mark = marks[aquariumIdx];
-    if (aquarium === undefined || mark === undefined) {
-      return null;
-    }
-    const rowIdx = getRowIdx(cellIdx, puzzle.size);
-    return getRowMark(aquarium, mark, getRowFromBottom(aquarium, rowIdx));
+    const waterLevel = waterLevels[aquariumIdx] ?? 0;
+    return aquarium !== undefined &&
+      getRowFromBottom(aquarium, getRowIdx(cellIdx, grid.size)) < waterLevel
+      ? 'water'
+      : 'dry';
   });
-}
-
-/**
- * The new mark after a tap on one aquarium row.
- * - A row that already has `tapMode`: remove it. Water also goes from the higher rows, X from
- *   the lower rows.
- * - Any other row: place `tapMode`. Water also fills the lower rows, X the higher rows.
- */
-export function tapMark(
-  aquarium: Aquarium,
-  mark: AquariumMark,
-  rowFromBottom: number,
-  tapMode: CellMark,
-): AquariumMark {
-  const { height } = aquarium;
-  const isRemoval = getRowMark(aquarium, mark, rowFromBottom) === tapMode;
-  if (tapMode === 'water') {
-    const waterRowCount = isRemoval ? rowFromBottom : rowFromBottom + 1;
-    return {
-      waterRowCount,
-      dryRowCount: Math.min(mark.dryRowCount, height - waterRowCount),
-    };
-  }
-  const dryRowCount = isRemoval
-    ? height - rowFromBottom - 1
-    : height - rowFromBottom;
-  return {
-    waterRowCount: Math.min(mark.waterRowCount, height - dryRowCount),
-    dryRowCount,
-  };
 }
 
 /** A wall along one cell edge, in cell units from the top left corner of the board. */

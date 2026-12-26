@@ -44,6 +44,25 @@ export function getNeighborIdxs(cellIdx: number, size: Size): number[] {
   return neighborIdxs;
 }
 
+/** The cells on a straight path between two cells, both included. */
+export function getPathIdxs(
+  startIdx: number,
+  endIdx: number,
+  size: Size,
+): readonly number[] {
+  const startRowIdx = getRowIdx(startIdx, size);
+  const startColIdx = getColIdx(startIdx, size);
+  const rowDistance = getRowIdx(endIdx, size) - startRowIdx;
+  const colDistance = getColIdx(endIdx, size) - startColIdx;
+  const stepCount = Math.max(Math.abs(rowDistance), Math.abs(colDistance));
+  return Array.from({ length: stepCount + 1 }, (_, step) => {
+    const progress = stepCount === 0 ? 0 : step / stepCount;
+    const rowIdx = startRowIdx + Math.round(rowDistance * progress);
+    const colIdx = startColIdx + Math.round(colDistance * progress);
+    return rowIdx * size + colIdx;
+  });
+}
+
 function computeLineIdxs(size: Size): readonly (readonly number[])[] {
   const rowLines = Array.from({ length: size }, (_, rowIdx) =>
     Array.from({ length: size }, (_, colIdx) => rowIdx * size + colIdx),

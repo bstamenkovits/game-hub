@@ -1,12 +1,9 @@
 import {
-  createEmptyMarks,
-  getAquariums,
-  getRowFromBottom,
-  tapMark,
-  type AquariumMark,
+  createEmptyCellMarks,
   type CellMark,
+  type CellMarks,
 } from './aquariums';
-import { getRowIdx, type Puzzle, type Size } from './board';
+import { getPathIdxs, type Puzzle, type Size } from './board';
 import { isBoardSolved } from './checks';
 import { generatePuzzle, type Level } from './generate';
 import { getHint, type Hint } from './hint';
@@ -16,13 +13,25 @@ import {
   solveByLogic,
 } from './logicSolver';
 
+/** A press on the board. It becomes a drag when it reaches another cell. */
+export interface Stroke {
+  /** The mark of the first cell before the press. A drag changes only cells with this mark. */
+  readonly startMark: CellMark | null;
+  /** The last cell that the press reached. */
+  readonly lastIdx: number;
+  /** True after the press reached another cell. The click that can follow is then not a tap. */
+  readonly isDrag: boolean;
+  /** False after the release. */
+  readonly isPressed: boolean;
+}
+
 export interface GameState {
   readonly level: Level;
   readonly puzzle: Puzzle;
-  /** Player marks, one per aquarium. */
-  readonly marks: readonly AquariumMark[];
-  /** What a tap places. Not saved. */
-  readonly tapMode: CellMark;
+  /** Player marks. */
+  readonly cellMarks: CellMarks;
+  /** The current or the last press. Not saved. */
+  readonly stroke: Stroke | null;
   readonly solved: boolean;
   readonly confirmOpen: boolean;
   /** True from the tap that solves the board until the player closes the solved dialog. Not saved. */
@@ -43,8 +52,10 @@ export type AquariumAction =
   | { readonly type: 'pickSize'; readonly size: Size }
   | { readonly type: 'pickLevel'; readonly level: Level }
   | { readonly type: 'start'; readonly seed: number }
-  | { readonly type: 'pickTapMode'; readonly tapMode: CellMark }
   | { readonly type: 'tapCell'; readonly cellIdx: number }
+  | { readonly type: 'startStroke'; readonly cellIdx: number }
+  | { readonly type: 'extendStroke'; readonly cellIdx: number }
+  | { readonly type: 'endStroke' }
   | { readonly type: 'requestHint' }
   | { readonly type: 'requestNewGame' }
   | { readonly type: 'confirmNewGame' }
@@ -53,7 +64,6 @@ export type AquariumAction =
 
 export const DEFAULT_SIZE: Size = 6;
 export const DEFAULT_LEVEL: Level = 'easy';
-export const DEFAULT_TAP_MODE: CellMark = 'water';
 
 export function createPickerState(size: Size, level: Level): AquariumState {
   return { screen: 'picker', size, level };
@@ -61,12 +71,12 @@ export function createPickerState(size: Size, level: Level): AquariumState {
 
 /** Creates a new game with no player marks. */
 export function createGame(size: Size, level: Level, seed: number): GameState {
-  const { puzzle, solution } = generatePuzzle(size, level, seed);
+  const { puzzle } = generatePuzzle(size, level, seed);
   return {
     level,
     puzzle,
-    marks: createEmptyMarks(solution.length),
-    tapMode: DEFAULT_TAP_MODE,
+    cellMarks: createEmptyCellMarks(size),
+    stroke: null,
     solved: false,
     confirmOpen: false,
     solvedDialogOpen: false,
@@ -76,36 +86,84 @@ export function createGame(size: Size, level: Level, seed: number): GameState {
 
 /** True when the board has any player mark. */
 export function hasPlayerInput(game: GameState): boolean {
-  return game.marks.some(
-    ({ waterRowCount, dryRowCount }) => waterRowCount > 0 || dryRowCount > 0,
+  return game.cellMarks.some((cellMark) => cellMark !== null);
+}
+
+function getNextCellMark(cellMark: CellMark | null): CellMark | null {
+  if (cellMark === null) return 'dry';
+  return cellMark === 'dry' ? 'water' : null;
+}
+
+/** Gives the next mark to the cells of `cellIdxs` that have `startMark`. Checks for a win. */
+function changeCells(
+  game: GameState,
+  cellIdxs: readonly number[],
+  startMark: CellMark | null,
+): GameState {
+  const changedIdxs = new Set(
+    cellIdxs.filter((cellIdx) => game.cellMarks[cellIdx] === startMark),
   );
+  if (changedIdxs.size === 0) {
+    return game;
+  }
+  const nextMark = getNextCellMark(startMark);
+  const cellMarks = game.cellMarks.map((cellMark, cellIdx) =>
+    changedIdxs.has(cellIdx) ? nextMark : cellMark,
+  );
+  const solved = isBoardSolved(game.puzzle, cellMarks);
+  return { ...game, cellMarks, solved, solvedDialogOpen: solved, hint: null };
 }
 
-function pickTapMode(game: GameState, tapMode: CellMark): GameState {
-  return game.solved || tapMode === game.tapMode ? game : { ...game, tapMode };
-}
-
+/** Cycles one cell: empty, cross, water, empty. No other cell changes. */
 function tapCell(game: GameState, cellIdx: number): GameState {
-  const { puzzle, tapMode } = game;
-  const aquariumIdx = puzzle.aquariumIdxs[cellIdx];
-  if (game.solved || aquariumIdx === undefined) {
+  const cellMark = game.cellMarks[cellIdx];
+  if (game.solved || cellMark === undefined) {
     return game;
   }
-  const aquarium = getAquariums(puzzle)[aquariumIdx];
-  if (aquarium === undefined) {
+  // The browser can send a click after a short drag. The drag already changed the cells.
+  if (game.stroke?.isDrag === true) {
+    return { ...game, stroke: null };
+  }
+  return changeCells(game, [cellIdx], cellMark);
+}
+
+/** Remembers the pressed cell. The board does not change until the drag or the click. */
+function startStroke(game: GameState, cellIdx: number): GameState {
+  const startMark = game.cellMarks[cellIdx];
+  if (game.solved || startMark === undefined) {
     return game;
   }
-  const rowFromBottom = getRowFromBottom(
-    aquarium,
-    getRowIdx(cellIdx, puzzle.size),
-  );
-  const marks = game.marks.map((mark, markIdx) =>
-    markIdx === aquariumIdx
-      ? tapMark(aquarium, mark, rowFromBottom, tapMode)
-      : mark,
-  );
-  const solved = isBoardSolved(puzzle, marks);
-  return { ...game, marks, solved, solvedDialogOpen: solved, hint: null };
+  return {
+    ...game,
+    stroke: { startMark, lastIdx: cellIdx, isDrag: false, isPressed: true },
+  };
+}
+
+/**
+ * Drags to a cell. Changes the cells on the path from the last cell, because a fast drag
+ * skips cells. The first step also changes the pressed cell.
+ */
+function extendStroke(game: GameState, cellIdx: number): GameState {
+  const { stroke } = game;
+  if (
+    game.solved ||
+    stroke?.isPressed !== true ||
+    stroke.lastIdx === cellIdx ||
+    game.cellMarks[cellIdx] === undefined
+  ) {
+    return game;
+  }
+  const pathIdxs = getPathIdxs(stroke.lastIdx, cellIdx, game.puzzle.size);
+  return {
+    ...changeCells(game, pathIdxs, stroke.startMark),
+    stroke: { ...stroke, lastIdx: cellIdx, isDrag: true },
+  };
+}
+
+function endStroke(game: GameState): GameState {
+  return game.stroke?.isPressed === true
+    ? { ...game, stroke: { ...game.stroke, isPressed: false } }
+    : game;
 }
 
 /** Shows a hint for the current marks. The solution comes from the puzzle and is not stored. */
@@ -117,7 +175,7 @@ function requestHint(game: GameState): GameState {
     createPuzzleGeometry(game.puzzle),
     TECHNIQUE_ORDER,
   );
-  const hint = getHint(game.puzzle, game.marks, solution);
+  const hint = getHint(game.puzzle, game.cellMarks, solution);
   return hint === null ? game : { ...game, hint };
 }
 
@@ -156,11 +214,17 @@ function reduceGame(
     case 'pickLevel':
     case 'start':
       return state;
-    case 'pickTapMode':
-      nextGame = pickTapMode(game, action.tapMode);
-      break;
     case 'tapCell':
       nextGame = tapCell(game, action.cellIdx);
+      break;
+    case 'startStroke':
+      nextGame = startStroke(game, action.cellIdx);
+      break;
+    case 'extendStroke':
+      nextGame = extendStroke(game, action.cellIdx);
+      break;
+    case 'endStroke':
+      nextGame = endStroke(game);
       break;
     case 'requestHint':
       nextGame = requestHint(game);

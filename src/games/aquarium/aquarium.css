@@ -9,7 +9,8 @@
   --aquarium-accent: #6cb6ff;
   --aquarium-water: #2f7fd1;
   --aquarium-wall: #a1a1aa;
-  --aquarium-cross: #8e8e93;
+  --aquarium-cross: #ff6b6b;
+  --aquarium-conflict: #6e2a2e;
   --aquarium-clue-error: #ff6b6b;
   --aquarium-clue-complete: #6b6b70;
   --aquarium-button: #2a2a30;
@@ -39,7 +40,8 @@
   --aquarium-accent: #0a66e8;
   --aquarium-water: #5aaef0;
   --aquarium-wall: #3a3a3c;
-  --aquarium-cross: #8e8e93;
+  --aquarium-cross: #d70015;
+  --aquarium-conflict: #f6c9cb;
   --aquarium-clue-error: #d70015;
   --aquarium-clue-complete: #a1a1aa;
   --aquarium-button: #f2f2f7;
@@ -174,13 +176,12 @@
 }
 
 /* Fills the space below the board, so the board stays in the screen center.
-   Holds the mode switch and the Hint button in its center. */
+   Holds the Hint button in its center. */
 .aquarium-bottom-area {
   display: flex;
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  gap: 16px;
   width: 100%;
 }
 
@@ -252,9 +253,12 @@
   background: var(--aquarium-grid-line);
 }
 
-/* Cell: a square in the empty color. The mark covers it. */
+/* Cell: a square in the empty color. */
 .aquarium-cell {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -272,6 +276,11 @@
   background: var(--aquarium-selected);
 }
 
+/* Conflict: a cross at or below water of the same aquarium. Red wins over the hint reason. */
+.aquarium-cell--conflict {
+  background: var(--aquarium-conflict);
+}
+
 /* Hint target: a frame above the mark. 1px of it can be under a wall. */
 .aquarium-cell--hint-target::after {
   position: absolute;
@@ -285,24 +294,21 @@
   border-color: var(--aquarium-text);
 }
 
-/* Water and X. Both cover the full cell. The X drawing has its own margin. */
-.aquarium-mark {
+/* Water: the full cell. */
+.aquarium-mark--water {
   position: absolute;
   inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
+  background: var(--aquarium-water);
 }
 
-.aquarium-mark--water {
-  fill: var(--aquarium-water);
-}
-
+/* Cross: small, in the cell center. */
 .aquarium-mark--dry {
+  width: 15%;
+  height: 15%;
   fill: none;
   stroke: var(--aquarium-cross);
   stroke-linecap: round;
-  stroke-width: 8;
+  stroke-width: 2;
 }
 
 /* Hint preview: the mark that the hint places in an empty cell, faded. */
@@ -325,31 +331,6 @@
 
 .aquarium-walls path {
   vector-effect: non-scaling-stroke;
-}
-
-/* Mode switch: two joined buttons. */
-.aquarium-mode-switch {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: var(--aquarium-button);
-}
-
-.aquarium-mode-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-}
-
-.aquarium-mode-button[aria-pressed='true'] {
-  background: var(--aquarium-selected);
 }
 
 /* Icon-only button in the text color: Back to games, New game and Hint. */

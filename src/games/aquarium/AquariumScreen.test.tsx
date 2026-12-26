@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AquariumScreen } from './AquariumScreen';
-import { createEmptyMarks, type AquariumMark } from './logic/aquariums';
+import { createEmptyCellMarks, type CellMarks } from './logic/aquariums';
 import type { Puzzle } from './logic/board';
 import { createGame, type GameState } from './logic/game';
 import { generatePuzzle } from './logic/generate';
@@ -26,21 +26,21 @@ const PUZZLE: Puzzle = {
   ),
   clues: [0, 0, 0, 6, 6, 6, 3, 3, 3, 3, 3, 3],
 };
-const EMPTY_MARKS = createEmptyMarks(3);
-/** The solution, except that aquarium 2 is empty. A tap on row 4 solves it. */
-const ALMOST_SOLVED_MARKS = EMPTY_MARKS.with(2, {
-  waterRowCount: 2,
-  dryRowCount: 0,
+const EMPTY_MARKS = createEmptyCellMarks(6);
+/** The solution, except for a cross in the first cell of row 4. One tap there solves it. */
+const ALMOST_SOLVED_MARKS: CellMarks = EMPTY_MARKS.map((_, cellIdx) => {
+  if (cellIdx === 18) return 'dry';
+  return cellIdx > 18 ? 'water' : null;
 });
 
-function createTestGame(marks: readonly AquariumMark[]): GameState {
-  return { ...createGame(6, 'easy', SEED), puzzle: PUZZLE, marks };
+function createTestGame(cellMarks: CellMarks): GameState {
+  return { ...createGame(6, 'easy', SEED), puzzle: PUZZLE, cellMarks };
 }
 
-function writeSaveWith(marks: readonly AquariumMark[]): void {
+function writeSaveWith(cellMarks: CellMarks): void {
   window.localStorage.setItem(
     SAVE_KEY,
-    JSON.stringify(createSave(createTestGame(marks))),
+    JSON.stringify(createSave(createTestGame(cellMarks))),
   );
 }
 
@@ -83,9 +83,9 @@ function renderScreen() {
   );
 }
 
-/** Shows the hand-made board with `marks`. */
-function renderBoard(marks: readonly AquariumMark[] = EMPTY_MARKS): User {
-  writeSaveWith(marks);
+/** Shows the hand-made board with `cellMarks`. */
+function renderBoard(cellMarks: CellMarks = EMPTY_MARKS): User {
+  writeSaveWith(cellMarks);
   renderScreen();
   return userEvent.setup();
 }
@@ -191,84 +191,104 @@ describe('AquariumScreen: board', () => {
 });
 
 describe('AquariumScreen: taps', () => {
-  it('starts in water mode', () => {
+  it('cycles one cell: empty, X, water, empty', async () => {
+    const user = renderBoard();
+    const names = ['X', 'water', 'empty'];
+
+    for (const name of names) {
+      await user.click(getCell(3, 2));
+
+      expect(getCell(3, 2)).toHaveAccessibleName(
+        `Row 3, column 2, aquarium 2, ${name}`,
+      );
+      // No other cell changes.
+      expect(
+        screen.getAllByRole('button', { name: /^Row .*, empty$/ }),
+      ).toHaveLength(name === 'empty' ? 36 : 35);
+    }
+  });
+
+  it('has no mode switch', () => {
     renderBoard();
 
-    expect(getButton('Water')).toHaveAttribute('aria-pressed', 'true');
-    expect(getButton('X')).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.queryByRole('button', { name: 'Water' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('AquariumScreen: drag', () => {
+  /** jsdom has no layout, so the board gets a fixed size: 60 x 60 px, 10 px per cell. */
+  function mockBoardRect(): HTMLElement {
+    const board = screen.getByRole('group', { name: 'Aquarium board' });
+    vi.spyOn(board, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 60, 60),
+    );
+    return board;
+  }
+
+  const PRESSED = { isPrimary: true, button: 0, buttons: 1 };
+
+  it('places crosses in all cells of the drag', () => {
+    renderBoard();
+    mockBoardRect();
+    const startCell = getCell(1, 1);
+
+    // A touch sends all its events to the cell where it started.
+    fireEvent.pointerDown(startCell, { ...PRESSED, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(startCell, { ...PRESSED, clientX: 35, clientY: 5 });
+    fireEvent.pointerUp(startCell, { isPrimary: true });
+    fireEvent.click(startCell);
+
+    for (const column of [1, 2, 3, 4]) {
+      expect(getCell(1, column)).toHaveAccessibleName(/, X$/);
+    }
+    expect(getCell(1, 5)).toHaveAccessibleName(/, empty$/);
   });
 
-  it('water fills the row and the lower rows of the aquarium', async () => {
-    const user = renderBoard();
+  it('ignores a position outside the board, a second finger and a hover', () => {
+    renderBoard();
+    mockBoardRect();
+    const startCell = getCell(1, 1);
+    const target = { clientX: 35, clientY: 5 };
 
-    await user.click(getCell(3, 5));
-    expect(getColumnMarks()).toEqual([
-      'empty',
-      'empty',
-      'water',
-      'water',
-      'empty',
-      'empty',
-    ]);
+    fireEvent.pointerDown(startCell, PRESSED);
+    fireEvent.pointerMove(startCell, { ...PRESSED, clientX: 70, clientY: 5 });
+    fireEvent.pointerMove(startCell, {
+      ...PRESSED,
+      ...target,
+      isPrimary: false,
+    });
+    fireEvent.pointerMove(startCell, { ...PRESSED, ...target, buttons: 0 });
 
-    // A second tap clears this row and keeps the lower row.
-    await user.click(getCell(3, 2));
-    expect(getColumnMarks()[2]).toBe('empty');
-    expect(getColumnMarks()[3]).toBe('water');
+    expect(
+      screen.getAllByRole('button', { name: /^Row .*, empty$/ }),
+    ).toHaveLength(36);
   });
+});
 
-  it('X marks the row and the higher rows, without water', async () => {
-    const user = renderBoard();
+describe('AquariumScreen: conflicts', () => {
+  it('marks a cross at or below water, and clears the mark when it is fixed', async () => {
+    const user = renderBoard(EMPTY_MARKS.with(12, 'water'));
+    expect(screen.queryByRole('button', { name: /conflict/ })).toBeNull();
 
-    await user.click(getButton('X'));
-    await user.click(getCell(5));
-    expect(getColumnMarks()).toEqual([
-      'empty',
-      'empty',
-      'empty',
-      'empty',
-      'X',
-      'empty',
-    ]);
+    // Row 4 is below the water in row 3.
+    await user.click(getCell(4, 6));
+    expect(getCell(4, 6)).toHaveAccessibleName(/, X, conflict$/);
+    expect(getCell(4, 6)).toHaveClass('aquarium-cell--conflict');
 
-    await user.click(getCell(6));
-    expect(getColumnMarks().slice(4)).toEqual(['X', 'X']);
-
-    // A tap on the upper X row clears the lower X row too.
-    await user.click(getCell(5));
-    expect(getColumnMarks().slice(4)).toEqual(['empty', 'empty']);
-  });
-
-  it('replaces the other mark', async () => {
-    const user = renderBoard();
-    await user.click(getCell(1));
-
-    await user.click(getButton('X'));
-    await user.click(getCell(1));
-    expect(getColumnMarks().slice(0, 2)).toEqual(['X', 'water']);
-
-    await user.click(getButton('Water'));
-    await user.click(getCell(1));
-    expect(getColumnMarks().slice(0, 2)).toEqual(['water', 'water']);
-  });
-
-  it('shows the wave only on the top water row', async () => {
-    const user = renderBoard();
-
-    await user.click(getCell(3));
-
-    expect(getCell(3).querySelector('.aquarium-wave')).toBeInTheDocument();
-    expect(getCell(4).querySelector('.aquarium-wave')).toBeNull();
+    await user.click(getCell(4, 6));
+    expect(screen.queryByRole('button', { name: /conflict/ })).toBeNull();
   });
 });
 
 describe('AquariumScreen: clue status', () => {
   it('dims a clue when the water count is equal to it', async () => {
-    const user = renderBoard();
+    const user = renderBoard(ALMOST_SOLVED_MARKS.with(18, null).with(35, null));
     expect(getClue('Row 1')).toHaveAccessibleName('Row 1 clue 0, complete');
     expect(getClue('Row 4')).toHaveAccessibleName('Row 4 clue 6');
 
-    await user.click(getCell(4));
+    await user.dblClick(getCell(4));
 
     expect(getClue('Row 4')).toHaveAccessibleName('Row 4 clue 6, complete');
     expect(getClue('Row 4')).toHaveClass('aquarium-clue--complete');
@@ -277,7 +297,7 @@ describe('AquariumScreen: clue status', () => {
   it('marks too much water, and clears the mark when it is fixed', async () => {
     const user = renderBoard();
 
-    await user.click(getCell(2));
+    await user.dblClick(getCell(2));
     expect(getClue('Row 2')).toHaveAccessibleName('Row 2 clue 0, error');
     expect(getClue('Row 2')).toHaveClass('aquarium-clue--error');
 
@@ -285,10 +305,9 @@ describe('AquariumScreen: clue status', () => {
     expect(getClue('Row 2')).toHaveAccessibleName('Row 2 clue 0, complete');
   });
 
-  it('marks too many X', async () => {
+  it('marks too many crosses', async () => {
     const user = renderBoard();
 
-    await user.click(getButton('X'));
     await user.click(getCell(5));
 
     expect(getClue('Row 5')).toHaveAccessibleName('Row 5 clue 6, error');
@@ -296,7 +315,7 @@ describe('AquariumScreen: clue status', () => {
 });
 
 describe('AquariumScreen: win', () => {
-  it('solves without X, opens the dialog, locks the board and clears the save', async () => {
+  it('solves without crosses, opens the dialog, locks the board and clears the save', async () => {
     await solveBoard();
 
     expect(
@@ -304,8 +323,6 @@ describe('AquariumScreen: win', () => {
     ).toBeInTheDocument();
     expect(getCell(1)).toBeDisabled();
     expect(getButton('Hint')).toBeDisabled();
-    expect(getButton('Water')).toBeDisabled();
-    expect(getButton('X')).toBeDisabled();
     expect(window.localStorage.getItem(SAVE_KEY)).toBeNull();
   });
 
@@ -336,7 +353,6 @@ describe('AquariumScreen: new game', () => {
   it('goes straight to the picker without player input', async () => {
     const user = renderBoard();
 
-    await user.click(getButton('X'));
     await user.click(getButton('New game'));
 
     expect(getButton('Start')).toBeInTheDocument();
@@ -353,7 +369,7 @@ describe('AquariumScreen: new game', () => {
 
     await user.click(getButton('Cancel'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(getColumnMarks()[2]).toBe('water');
+    expect(getColumnMarks()[2]).toBe('X');
 
     await user.click(getButton('New game'));
     await user.click(getButton('Discard'));
@@ -372,7 +388,7 @@ describe('AquariumScreen: save', () => {
     const marksBefore = getColumnMarks();
 
     expect(savedGame?.puzzle).toEqual(generatePuzzle(6, 'easy', SEED).puzzle);
-    expect(marksBefore[5]).toBe('water');
+    expect(marksBefore[5]).toBe('X');
 
     unmount();
     renderScreen();
@@ -400,7 +416,7 @@ describe('AquariumScreen: save', () => {
 
     await user.click(getCell(6));
 
-    expect(getColumnMarks()[5]).toBe('water');
+    expect(getColumnMarks()[5]).toBe('X');
   });
 });
 
@@ -410,7 +426,6 @@ describe('AquariumScreen: hint', () => {
 
     await user.click(getButton('Hint'));
 
-    // Row 1 has clue 0. X in row 1 changes only row 1 of aquarium 1.
     expect(getStatus()).toHaveTextContent(
       'Row 1 already has its 0 water cells. So these cells are X.',
     );
@@ -437,13 +452,12 @@ describe('AquariumScreen: hint', () => {
         .map(Number),
       clues: [3, 3, 3, 3, 3, 3, 1, 1, 1, 5, 5, 5],
     };
-    const marks = createEmptyMarks(6).with(0, {
-      waterRowCount: 1,
-      dryRowCount: 0,
-    });
+    const cellMarks = EMPTY_MARKS.map((_, cellIdx) =>
+      cellIdx < 3 ? 'water' : null,
+    );
     window.localStorage.setItem(
       SAVE_KEY,
-      JSON.stringify(createSave({ ...createTestGame(marks), puzzle })),
+      JSON.stringify(createSave({ ...createTestGame(cellMarks), puzzle })),
     );
     renderScreen();
 
@@ -457,30 +471,37 @@ describe('AquariumScreen: hint', () => {
     expect(getCell(1, 4)).toHaveClass('aquarium-cell--hint-reason');
   });
 
-  it('frames the lowest wrong water row, without a preview', async () => {
+  it('shows a settling hint without a reason line', async () => {
+    const user = renderBoard(EMPTY_MARKS.with(24, 'water'));
+
+    await user.click(getButton('Hint'));
+
+    expect(getStatus()).toHaveTextContent(
+      'Water settles in an aquarium. So these cells are water.',
+    );
+    expect(getCell(5, 2)).toHaveAccessibleName(/, empty, hint: water$/);
+    expect(getCell(6, 1)).toHaveAccessibleName(/, empty, hint: water$/);
+    expect(document.querySelector('.aquarium-clue--hint-reason')).toBeNull();
+  });
+
+  it('frames a wrong cell, without a preview', async () => {
     const user = renderBoard();
-    await user.click(getCell(1));
+    await user.dblClick(getCell(2));
 
     await user.click(getButton('Hint'));
 
     expect(getStatus()).toHaveTextContent('This water is wrong.');
     expect(getCell(2)).toHaveAccessibleName(/, water, hint$/);
-    expect(getCell(1)).not.toHaveClass('aquarium-cell--hint-target');
     expect(document.querySelector('.aquarium-mark--preview')).toBeNull();
-
-    // One tap there removes all wrong water.
-    await user.click(getCell(2));
-    expect(getColumnMarks().slice(0, 2)).toEqual(['empty', 'empty']);
   });
 
-  it('keeps the hint on a mode change and clears it on a tap', async () => {
+  it('clears the hint on a tap', async () => {
     const user = renderBoard();
     await user.click(getButton('Hint'));
-
-    await user.click(getButton('X'));
     expect(getStatus()).not.toHaveTextContent(/^$/);
 
     await user.click(getCell(1));
+
     expect(getStatus()).toHaveTextContent(/^$/);
     expect(document.querySelector('.aquarium-cell--hint-target')).toBeNull();
   });

@@ -9,8 +9,8 @@ export interface AquariumCellProps {
   readonly aquariumIdx: number;
   /** null when empty. */
   readonly cellMark: CellMark | null;
-  /** Water in the top water row of the aquarium. It shows the wave. */
-  readonly isWaterSurface: boolean;
+  /** A cross that contradicts water in the same aquarium. */
+  readonly isConflict: boolean;
   /** A cell that the shown hint points to. */
   readonly isHintTarget: boolean;
   /** The mark that the hint places in this empty cell, shown faded. null for no preview. */
@@ -31,6 +31,9 @@ function createCellLabel(props: AquariumCellProps): string {
     `aquarium ${String(props.aquariumIdx + 1)}`,
     cellMark === null ? 'empty' : MARK_LABELS[cellMark],
   ];
+  if (props.isConflict) {
+    parts.push('conflict');
+  }
   if (props.isHintTarget) {
     parts.push(
       hintPreviewMark === null
@@ -49,6 +52,9 @@ function createCellClassName(props: AquariumCellProps): string {
   if (props.isHintReason) {
     classNames.push('aquarium-cell--hint-reason');
   }
+  if (props.isConflict) {
+    classNames.push('aquarium-cell--conflict');
+  }
   if (props.isHintTarget) {
     classNames.push('aquarium-cell--hint-target');
   }
@@ -60,37 +66,28 @@ function createCellClassName(props: AquariumCellProps): string {
 
 interface CellMarkShapeProps {
   readonly cellMark: CellMark;
-  readonly isWaterSurface: boolean;
   readonly isPreview: boolean;
 }
 
-/** Water fills the cell. The wave starts and ends at the same height, so neighbor cells connect. */
-function CellMarkShape({
-  cellMark,
-  isWaterSurface,
-  isPreview,
-}: CellMarkShapeProps) {
+/** Water fills the cell. A cross is small, in the cell center. */
+function CellMarkShape({ cellMark, isPreview }: CellMarkShapeProps) {
   const previewClassName = isPreview ? ' aquarium-mark--preview' : '';
-  return (
+  const className = `aquarium-mark aquarium-mark--${cellMark}${previewClassName}`;
+  return cellMark === 'water' ? (
+    <span className={className} aria-hidden="true" />
+  ) : (
     <svg
-      className={`aquarium-mark aquarium-mark--${cellMark}${previewClassName}`}
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
+      className={className}
+      viewBox="0 0 10 10"
       aria-hidden="true"
       focusable="false"
     >
-      {cellMark === 'dry' && <path d="M24 24L76 76M76 24L24 76" />}
-      {cellMark === 'water' &&
-        (isWaterSurface ? (
-          <path className="aquarium-wave" d="M0 18Q25 4 50 18T100 18V100H0Z" />
-        ) : (
-          <path d="M0 0H100V100H0Z" />
-        ))}
+      <path d="M1 1L9 9M9 1L1 9" />
     </svg>
   );
 }
 
-/** One cell. A tap places or removes the mark of the tap mode. */
+/** One cell. A tap cycles empty, cross, water, empty. A press can start a drag, see the board. */
 export function AquariumCell(props: AquariumCellProps) {
   const { cellIdx, cellMark, hintPreviewMark, isLocked, dispatch } = props;
   const shownMark = cellMark ?? hintPreviewMark;
@@ -100,16 +97,17 @@ export function AquariumCell(props: AquariumCellProps) {
       className={createCellClassName(props)}
       aria-label={createCellLabel(props)}
       disabled={isLocked}
+      onPointerDown={(event) => {
+        if (event.isPrimary && event.button === 0) {
+          dispatch({ type: 'startStroke', cellIdx });
+        }
+      }}
       onClick={() => {
         dispatch({ type: 'tapCell', cellIdx });
       }}
     >
       {shownMark !== null && (
-        <CellMarkShape
-          cellMark={shownMark}
-          isWaterSurface={props.isWaterSurface}
-          isPreview={cellMark === null}
-        />
+        <CellMarkShape cellMark={shownMark} isPreview={cellMark === null} />
       )}
     </button>
   );

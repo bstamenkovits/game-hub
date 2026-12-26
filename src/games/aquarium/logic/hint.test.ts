@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createEmptyMarks,
-  getAquariums,
-  getCellMarks,
-  getRowFromBottom,
-  tapMark,
-  type AquariumMark,
-  type CellMark,
+  createEmptyCellMarks,
+  createLevelMarks,
+  type CellMarks,
 } from './aquariums';
-import { SIZES, getRowIdx, type Puzzle } from './board';
+import { SIZES, type Puzzle } from './board';
 import { isBoardSolved } from './checks';
 import { LEVELS, generatePuzzle } from './generate';
 import { NO_HINT_TEXT, getHint } from './hint';
-import { getRandomInt } from './rng';
+import { getNextRandom } from './rng';
 
 /** One letter per cell: `a` is aquarium 0, `b` is aquarium 1. Whitespace is ignored. */
 function parseAquariumIdxs(text: string): readonly number[] {
@@ -48,7 +44,7 @@ const UNEVEN_IDXS = parseAquariumIdxs(
   'aaabbbcc' + 'ddddeeee'.repeat(3) + 'ffffgggg'.repeat(4),
 );
 
-const EMPTY: AquariumMark = { waterRowCount: 0, dryRowCount: 0 };
+const EMPTY_MARKS = createEmptyCellMarks(6);
 
 /** All clues are 3, except those in `lineClues`. */
 function createPuzzle(
@@ -62,16 +58,12 @@ function createPuzzle(
   };
 }
 
-/** Any marks pass as the solution here, because the player marks are correct in these tests. */
-function getDeduction(
-  puzzle: Puzzle,
-  marks: readonly AquariumMark[] = createEmptyMarks(6),
-) {
-  const solution = marks.map(({ waterRowCount }) => ({
-    waterRowCount,
-    dryRowCount: 0,
-  }));
-  const hint = getHint(puzzle, marks, solution);
+/** The solution here only has to agree with the water marks, so full aquariums are sufficient. */
+function getDeduction(puzzle: Puzzle, cellMarks: CellMarks = EMPTY_MARKS) {
+  const solution = puzzle.aquariumIdxs.map(() =>
+    cellMarks.includes('water') ? puzzle.size : 0,
+  );
+  const hint = getHint(puzzle, cellMarks, solution);
   if (hint?.kind !== 'deduction') throw new Error('Expected a deduction');
   return hint;
 }
@@ -88,13 +80,13 @@ describe('getHint: texts, targets and line', () => {
   });
 
   it('targets only the open rows, not the water rows', () => {
-    const marks = createEmptyMarks(6)
-      .with(0, { waterRowCount: 1, dryRowCount: 0 })
-      .with(1, { waterRowCount: 1, dryRowCount: 0 });
+    const cellMarks = EMPTY_MARKS.map((_, cellIdx) =>
+      cellIdx < 3 || (cellIdx >= 12 && cellIdx < 15) ? 'water' : null,
+    );
     // Column 1 needs all cells. b (rows 2 and 3) already has water in row 3.
     const puzzle = createPuzzle(PAIR_IDXS, { 0: 4, 2: 4, 6: 6 });
 
-    expect(getDeduction(puzzle, marks)).toMatchObject({
+    expect(getDeduction(puzzle, cellMarks)).toMatchObject({
       cellMark: 'water',
       targetIdxs: [6, 7, 8],
       lineIdx: 6,
@@ -149,7 +141,7 @@ describe('getHint: texts, targets and line', () => {
       clues: new Array<number>(16).fill(4).with(0, clue),
     };
 
-    expect(getDeduction(puzzle, createEmptyMarks(7))).toEqual({
+    expect(getDeduction(puzzle, createEmptyCellMarks(8))).toEqual({
       kind: 'deduction',
       cellMark,
       targetIdxs: [6, 7],
@@ -162,127 +154,103 @@ describe('getHint: texts, targets and line', () => {
 describe('getHint: other cases', () => {
   const PUZZLE = createPuzzle(PAIR_IDXS, {});
   /** Left: a and b full, c empty. Right: d and e empty, f full. */
-  const SOLUTION: readonly AquariumMark[] = [
-    { waterRowCount: 1, dryRowCount: 0 },
-    { waterRowCount: 2, dryRowCount: 0 },
-    { waterRowCount: 0, dryRowCount: 3 },
-    { waterRowCount: 0, dryRowCount: 1 },
-    { waterRowCount: 0, dryRowCount: 2 },
-    { waterRowCount: 3, dryRowCount: 0 },
-  ];
+  const SOLUTION: readonly number[] = [1, 2, 0, 0, 0, 3];
+  const SOLUTION_MARKS = createLevelMarks(PUZZLE, SOLUTION);
 
-  /** Empty marks, except for one aquarium. */
-  function createMarksWith(
-    aquariumIdx: number,
-    mark: AquariumMark,
-  ): readonly AquariumMark[] {
-    return SOLUTION.map((_, markIdx) =>
-      markIdx === aquariumIdx ? mark : EMPTY,
+  it('gives no hint for a solved board, also without crosses', () => {
+    const cellMarks = SOLUTION_MARKS.map((cellMark) =>
+      cellMark === 'water' ? cellMark : null,
     );
-  }
 
-  it('gives no hint for a solved board, also without X', () => {
-    const marks = SOLUTION.map(({ waterRowCount }) => ({
-      waterRowCount,
-      dryRowCount: 0,
-    }));
-
-    expect(getHint(PUZZLE, marks, SOLUTION)).toBeNull();
+    expect(getHint(PUZZLE, cellMarks, SOLUTION)).toBeNull();
   });
 
   it('is unavailable without a solution', () => {
-    expect(getHint(PUZZLE, createEmptyMarks(6), null)).toEqual({
+    expect(getHint(PUZZLE, EMPTY_MARKS, null)).toEqual({
       kind: 'unavailable',
       text: NO_HINT_TEXT,
     });
   });
 
-  it('points to the lowest wrong water row', () => {
-    const marks = createMarksWith(2, { waterRowCount: 3, dryRowCount: 0 });
-
-    expect(getHint(PUZZLE, marks, SOLUTION)).toEqual({
+  it('points to the first wrong cell only', () => {
+    expect(
+      getHint(
+        PUZZLE,
+        EMPTY_MARKS.with(0, 'water').with(20, 'water').with(30, 'water'),
+        SOLUTION,
+      ),
+    ).toEqual({
       kind: 'wrongMark',
-      targetIdxs: [30, 31, 32],
+      targetIdxs: [20],
       text: 'This water is wrong.',
+    });
+    expect(getHint(PUZZLE, EMPTY_MARKS.with(6, 'dry'), SOLUTION)).toEqual({
+      kind: 'wrongMark',
+      targetIdxs: [6],
+      text: 'This X is wrong.',
     });
   });
 
-  it('points to the highest wrong X row', () => {
-    const marks = createMarksWith(5, { waterRowCount: 0, dryRowCount: 2 });
+  it('settling: water decides the cells beside and below it', () => {
+    expect(getHint(PUZZLE, EMPTY_MARKS.with(7, 'water'), SOLUTION)).toEqual({
+      kind: 'deduction',
+      cellMark: 'water',
+      targetIdxs: [6, 8, 12, 13, 14],
+      lineIdx: null,
+      text: 'Water settles in an aquarium. So these cells are water.',
+    });
+  });
 
-    expect(getHint(PUZZLE, marks, SOLUTION)).toEqual({
-      kind: 'wrongMark',
-      targetIdxs: [21, 22, 23],
-      text: 'This X is wrong.',
+  it('settling: a cross decides the cells beside and above it', () => {
+    expect(getHint(PUZZLE, EMPTY_MARKS.with(16, 'dry'), SOLUTION)).toEqual({
+      kind: 'deduction',
+      cellMark: 'dry',
+      targetIdxs: [9, 10, 11, 15, 17],
+      lineIdx: null,
+      text: 'Water settles in an aquarium. So these cells are X.',
     });
   });
 });
 
-/** Applies a tap on the row of `cellIdx`, as the game does. */
-function tapCell(
-  puzzle: Puzzle,
-  marks: readonly AquariumMark[],
-  cellIdx: number,
-  tapMode: CellMark,
-): readonly AquariumMark[] {
-  const aquariumIdx = puzzle.aquariumIdxs[cellIdx] ?? -1;
-  const aquarium = getAquariums(puzzle)[aquariumIdx];
-  if (aquarium === undefined) throw new Error('Unknown aquarium');
-  const row = getRowFromBottom(aquarium, getRowIdx(cellIdx, puzzle.size));
-  return marks.map((mark, markIdx) =>
-    markIdx === aquariumIdx ? tapMark(aquarium, mark, row, tapMode) : mark,
-  );
-}
-
-/** Follows hints until the board is solved. Each hint takes one tap. Returns all hint texts. */
+/** Follows hints until the board is solved. Returns all hint texts. */
 function playHints(
   puzzle: Puzzle,
-  solution: readonly AquariumMark[],
-  startMarks: readonly AquariumMark[],
+  solution: readonly number[],
+  startMarks: CellMarks,
 ): readonly string[] {
-  const solutionCells = getCellMarks(puzzle, solution);
+  const solutionMarks = createLevelMarks(puzzle, solution);
   const texts: string[] = [];
-  let marks = startMarks;
-  while (!isBoardSolved(puzzle, marks)) {
-    const hint = getHint(freezeDeep(puzzle), freezeDeep(marks), solution);
+  let cellMarks = startMarks;
+  while (!isBoardSolved(puzzle, cellMarks)) {
+    const hint = getHint(freezeDeep(puzzle), freezeDeep(cellMarks), solution);
     if (hint?.kind !== 'deduction') {
       throw new Error(`Expected a deduction, got ${hint?.kind ?? 'null'}`);
     }
-    const cellMarks = getCellMarks(puzzle, marks);
     expect(hint.targetIdxs.length).toBeGreaterThan(0);
+    const nextMarks = [...cellMarks];
     for (const targetIdx of hint.targetIdxs) {
       expect(cellMarks[targetIdx]).toBeNull();
-      expect(solutionCells[targetIdx]).toBe(hint.cellMark);
+      expect(solutionMarks[targetIdx]).toBe(hint.cellMark);
+      nextMarks[targetIdx] = hint.cellMark;
     }
-    // Water spreads down from the highest target, X spreads up from the lowest target.
-    const tapIdx =
-      hint.cellMark === 'water' ? hint.targetIdxs[0] : hint.targetIdxs.at(-1);
-    marks = tapCell(puzzle, marks, tapIdx ?? -1, hint.cellMark);
-    const nextCellMarks = getCellMarks(puzzle, marks);
-    const changedIdxs = nextCellMarks.flatMap((cellMark, cellIdx) =>
-      cellMark === cellMarks[cellIdx] ? [] : [cellIdx],
-    );
-    expect(changedIdxs).toEqual(hint.targetIdxs);
+    cellMarks = nextMarks;
     texts.push(hint.text);
   }
   return texts;
 }
 
-/** Marks that agree with the solution, with random gaps. */
+/** The solution with about 70% of its cells empty. */
 function createPartialMarks(
-  solution: readonly AquariumMark[],
+  puzzle: Puzzle,
+  solution: readonly number[],
   seed: number,
-): readonly AquariumMark[] {
+): CellMarks {
   let state = seed;
-  const pickUpTo = (max: number): number => {
-    const pick = getRandomInt(state, max + 1);
+  return createLevelMarks(puzzle, solution).map((cellMark) => {
+    const pick = getNextRandom(state);
     state = pick.state;
-    return pick.value;
-  };
-  return solution.map(({ waterRowCount, dryRowCount }) => ({
-    waterRowCount: pickUpTo(waterRowCount),
-    dryRowCount: pickUpTo(dryRowCount),
-  }));
+    return pick.value < 0.3 ? cellMark : null;
+  });
 }
 
 describe('hint by hint', () => {
@@ -291,13 +259,13 @@ describe('hint by hint', () => {
       it.each([1, 2024])('solves the puzzle, seed %i', (seed) => {
         const { puzzle, solution } = generatePuzzle(size, level, seed);
 
-        playHints(puzzle, solution, createEmptyMarks(solution.length));
+        playHints(puzzle, solution, createEmptyCellMarks(size));
       });
 
       it.each([1, 2024])('solves it from partial marks, seed %i', (seed) => {
         const { puzzle, solution } = generatePuzzle(size, level, seed);
 
-        playHints(puzzle, solution, createPartialMarks(solution, seed));
+        playHints(puzzle, solution, createPartialMarks(puzzle, solution, seed));
       });
     });
   });
@@ -306,19 +274,15 @@ describe('hint by hint', () => {
     const texts = SIZES.flatMap((size) =>
       [1, 2024].flatMap((seed) => {
         const { puzzle, solution } = generatePuzzle(size, 'hard', seed);
-        return playHints(puzzle, solution, createEmptyMarks(solution.length));
+        return playHints(puzzle, solution, createEmptyCellMarks(size));
       }),
     );
 
-    expect(texts).toContainEqual(
-      expect.stringMatching(
-        /^Water here makes (row|column) \d+ impossible after a few steps\. So these cells are X\.$/,
-      ),
-    );
-    expect(texts).toContainEqual(
-      expect.stringMatching(
-        /^X here makes (row|column) \d+ impossible after a few steps\. So these cells are water\.$/,
-      ),
-    );
+    for (const pattern of [
+      /^Water here makes (row|column) \d+ impossible after a few steps\. So these cells are X\.$/,
+      /^X here makes (row|column) \d+ impossible after a few steps\. So these cells are water\.$/,
+    ]) {
+      expect(texts).toContainEqual(expect.stringMatching(pattern));
+    }
   });
 });

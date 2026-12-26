@@ -1,4 +1,4 @@
-import { getAquariums, getCellMarks, type AquariumMark } from './aquariums';
+import { createLevelMarks, getAquariums } from './aquariums';
 import {
   getCellCount,
   getLineIdxs,
@@ -52,7 +52,8 @@ const NO_AQUARIUM = -1;
 
 export interface GeneratedPuzzle {
   readonly puzzle: Puzzle;
-  readonly solution: readonly AquariumMark[];
+  /** The water level of each aquarium. */
+  readonly solution: readonly number[];
   readonly rngState: number;
   /** Attempts used, 1 to `MAX_ATTEMPTS`. */
   readonly attemptCount: number;
@@ -143,7 +144,7 @@ function createRandomPuzzle(
   size: Size,
   level: Level,
   source: RandomSource,
-): { puzzle: Puzzle; solution: readonly AquariumMark[] } {
+): { puzzle: Puzzle; solution: readonly number[] } {
   const aquariumIdxs = createAquariumIdxs(
     size,
     AVERAGE_AQUARIUM_CELLS[size][level],
@@ -153,9 +154,9 @@ function createRandomPuzzle(
   const solution = getAquariums(grid).map(({ height }) => {
     const pick = getRandomInt(source.rngState, height + 1);
     source.rngState = pick.state;
-    return { waterRowCount: pick.value, dryRowCount: height - pick.value };
+    return pick.value;
   });
-  const cellMarks = getCellMarks(grid, solution);
+  const cellMarks = createLevelMarks(grid, solution);
   const clues = getLineIdxs(size).map((line) =>
     countLineWater(cellMarks, line),
   );
@@ -178,7 +179,7 @@ export function generatePuzzle(
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const candidate = createRandomPuzzle(size, level, source);
     // A puzzle without water is solved from the start.
-    if (candidate.solution.every(({ waterRowCount }) => waterRowCount === 0)) {
+    if (candidate.solution.every((waterLevel) => waterLevel === 0)) {
       continue;
     }
     const generated = {

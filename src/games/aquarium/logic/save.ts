@@ -1,21 +1,22 @@
 import {
   getAquariums,
   isConnected,
-  type Aquarium,
-  type AquariumMark,
+  type CellMark,
+  type CellMarks,
 } from './aquariums';
 import { getCellCount, isSize, type Size } from './board';
 import { isBoardSolved } from './checks';
-import { DEFAULT_TAP_MODE, type GameState } from './game';
+import type { GameState } from './game';
 import { LEVELS, type Level } from './generate';
 
 /**
  * Save formats for `localStorage`.
- * Game save: the tap mode, the hint and the dialogs are not saved. A solved game is never saved.
+ * Game save: the press, the hint and the dialogs are not saved. A solved game is never saved.
+ * Version 2 has one mark per cell. Version 1 had two row counts per aquarium and is discarded.
  * Settings: the size and level of the last started game.
  */
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SETTINGS_VERSION = 1;
 
 const MIN_AQUARIUM_CELLS = 2;
@@ -26,7 +27,7 @@ export interface AquariumSave {
   readonly level: Level;
   readonly aquariumIdxs: readonly number[];
   readonly clues: readonly number[];
-  readonly marks: readonly AquariumMark[];
+  readonly cellMarks: CellMarks;
 }
 
 export interface AquariumSettings {
@@ -39,14 +40,18 @@ export interface AquariumSettingsSave extends AquariumSettings {
 }
 
 /** Creates the save data for a game. */
-export function createSave({ level, puzzle, marks }: GameState): AquariumSave {
+export function createSave({
+  level,
+  puzzle,
+  cellMarks,
+}: GameState): AquariumSave {
   return {
     version: SAVE_VERSION,
     size: puzzle.size,
     level,
     aquariumIdxs: puzzle.aquariumIdxs,
     clues: puzzle.clues,
-    marks,
+    cellMarks,
   };
 }
 
@@ -100,37 +105,27 @@ function hasValidAquariums(
   );
 }
 
-function isMark(value: unknown, height: number): value is AquariumMark {
-  if (!isRecord(value)) return false;
-  const { waterRowCount, dryRowCount } = value;
-  return (
-    isCount(waterRowCount, height) &&
-    isCount(dryRowCount, height - waterRowCount)
-  );
+function isCellMark(value: unknown): value is CellMark | null {
+  return value === null || value === 'water' || value === 'dry';
 }
 
-function isMarkList(
-  value: unknown,
-  aquariums: readonly Aquarium[],
-): value is readonly AquariumMark[] {
+function isCellMarkList(value: unknown, size: Size): value is CellMarks {
   return (
     Array.isArray(value) &&
-    value.length === aquariums.length &&
-    aquariums.every(({ height }, aquariumIdx) =>
-      isMark(value[aquariumIdx], height),
-    )
+    value.length === getCellCount(size) &&
+    value.every(isCellMark)
   );
 }
 
 /**
- * Parses game save data. Returns null for any other version, a wrong shape, aquariums that
- * the game does not allow, or marks that do not fit the aquariums.
+ * Parses game save data. Returns null for any other version, a wrong shape, or aquariums
+ * that the game does not allow.
  */
 export function parseSave(data: unknown): GameState | null {
   if (!isRecord(data) || data['version'] !== SAVE_VERSION) {
     return null;
   }
-  const { size, level, aquariumIdxs, clues, marks } = data;
+  const { size, level, aquariumIdxs, clues, cellMarks } = data;
   if (!isSize(size) || !isLevel(level)) {
     return null;
   }
@@ -138,20 +133,18 @@ export function parseSave(data: unknown): GameState | null {
   if (
     !isCountList(aquariumIdxs, cellCount, cellCount - 1) ||
     !isCountList(clues, 2 * size, size) ||
-    !hasValidAquariums(aquariumIdxs, size)
+    !hasValidAquariums(aquariumIdxs, size) ||
+    !isCellMarkList(cellMarks, size)
   ) {
     return null;
   }
   const puzzle = { size, aquariumIdxs, clues };
-  if (!isMarkList(marks, getAquariums(puzzle))) {
-    return null;
-  }
   return {
     level,
     puzzle,
-    marks,
-    tapMode: DEFAULT_TAP_MODE,
-    solved: isBoardSolved(puzzle, marks),
+    cellMarks,
+    stroke: null,
+    solved: isBoardSolved(puzzle, cellMarks),
     confirmOpen: false,
     solvedDialogOpen: false,
     hint: null,

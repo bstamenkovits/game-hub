@@ -1,10 +1,11 @@
 import {
   getAquariums,
+  getRowFromBottom,
   type Aquarium,
-  type AquariumMark,
   type CellMark,
+  type CellMarks,
 } from './aquariums';
-import { getLineIdxs, getRowIdx, type Puzzle } from './board';
+import { getLineIdxs, getRowIdx, type Puzzle, type Size } from './board';
 
 /**
  * Logic solver. Solves a puzzle with human techniques only, without guessing.
@@ -49,6 +50,7 @@ interface LineGeometry {
 
 /** Data derived from a puzzle. Create it once per puzzle: the solver reads it often. */
 export interface PuzzleGeometry {
+  readonly size: Size;
   readonly aquariums: readonly Aquarium[];
   /** In `getLineIdxs` order. */
   readonly lines: readonly LineGeometry[];
@@ -94,18 +96,27 @@ export function createPuzzleGeometry(puzzle: Puzzle): PuzzleGeometry {
     });
     return { clue: clues[lineIdx] ?? 0, parts };
   });
-  return { aquariums, lines };
+  return { size, aquariums, lines };
 }
 
-/** The level ranges that agree with the marks. */
+/** The level ranges that agree with the marks. Without marks, every level is possible. */
 export function getLevelRanges(
-  geometry: PuzzleGeometry,
-  marks: readonly AquariumMark[],
+  { size, aquariums }: PuzzleGeometry,
+  cellMarks: CellMarks,
 ): readonly LevelRange[] {
-  return geometry.aquariums.map(({ height }, aquariumIdx) => ({
-    minLevel: marks[aquariumIdx]?.waterRowCount ?? 0,
-    maxLevel: height - (marks[aquariumIdx]?.dryRowCount ?? 0),
-  }));
+  return aquariums.map((aquarium) => {
+    let minLevel = 0;
+    let maxLevel = aquarium.height;
+    for (const cellIdx of aquarium.cellIdxs) {
+      const row = getRowFromBottom(aquarium, getRowIdx(cellIdx, size));
+      if (cellMarks[cellIdx] === 'water') {
+        minLevel = Math.max(minLevel, row + 1);
+      } else if (cellMarks[cellIdx] === 'dry') {
+        maxLevel = Math.min(maxLevel, row);
+      }
+    }
+    return { minLevel, maxLevel };
+  });
 }
 
 function getRange(
@@ -361,14 +372,14 @@ export function findStep(
 }
 
 /**
- * Solves the puzzle with the allowed techniques. Returns the marks with every cell set, or
- * null when the techniques do not find every water level or the clues contradict each other.
+ * Solves the puzzle with the allowed techniques. Returns the water level of each
+ * aquarium, or null when the techniques do not find every water level or the clues contradict each other.
  * The solver always applies the simplest allowed technique that finds a step.
  */
 export function solveByLogic(
   geometry: PuzzleGeometry,
   techniques: readonly Technique[],
-): readonly AquariumMark[] | null {
+): readonly number[] | null {
   const orderedTechniques = TECHNIQUE_ORDER.filter((technique) =>
     techniques.includes(technique),
   );
@@ -386,10 +397,7 @@ export function solveByLogic(
   if (ranges.some(({ minLevel, maxLevel }) => minLevel !== maxLevel)) {
     return null;
   }
-  return ranges.map(({ minLevel }, aquariumIdx) => ({
-    waterRowCount: minLevel,
-    dryRowCount: (geometry.aquariums[aquariumIdx]?.height ?? 0) - minLevel,
-  }));
+  return ranges.map(({ minLevel }) => minLevel);
 }
 
 /** True when the allowed techniques find every water level. */

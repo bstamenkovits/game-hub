@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyMarks, getAquariums, type AquariumMark } from './aquariums';
+import { createEmptyCellMarks, createLevelMarks } from './aquariums';
 import type { Puzzle } from './board';
 import { isBoardSolved } from './checks';
 import {
@@ -10,6 +10,7 @@ import {
   getLevelRanges,
   isSolvableByLogic,
   solveByLogic,
+  type LevelRange,
   type Step,
   type Technique,
 } from './logicSolver';
@@ -59,18 +60,21 @@ function createPuzzle(
   };
 }
 
+/** The first step with all levels possible, except those in `knownRanges`. */
 function findFirstStep(
   puzzle: Puzzle,
   technique: Technique,
-  marks: readonly AquariumMark[] = createEmptyMarks(6),
+  knownRanges: Readonly<Record<number, LevelRange>> = {},
 ): Step | null {
   const geometry = createPuzzleGeometry(puzzle);
-  return findStep(geometry, getLevelRanges(geometry, marks), technique);
+  const ranges = getLevelRanges(geometry, createEmptyCellMarks(6)).map(
+    (range, aquariumIdx) => knownRanges[aquariumIdx] ?? range,
+  );
+  return findStep(geometry, ranges, technique);
 }
 
-const EMPTY = { waterRowCount: 0, dryRowCount: 0 };
-const WATER = { waterRowCount: 1, dryRowCount: 0 };
-const DRY = { waterRowCount: 0, dryRowCount: 1 };
+const WATER: LevelRange = { minLevel: 1, maxLevel: 1 };
+const DRY: LevelRange = { minLevel: 0, maxLevel: 0 };
 
 describe('createPuzzleGeometry', () => {
   it('gives the water count of each part for each level', () => {
@@ -91,12 +95,9 @@ describe('createPuzzleGeometry', () => {
 describe('finishLine', () => {
   it('row: the clue is reached, so the open cells are X', () => {
     expect(
-      findFirstStep(createPuzzle(ROW_IDXS, { 0: 2 }), 'finishLine', [
-        EMPTY,
-        WATER,
-        EMPTY,
-        EMPTY,
-      ]),
+      findFirstStep(createPuzzle(ROW_IDXS, { 0: 2 }), 'finishLine', {
+        1: WATER,
+      }),
     ).toEqual({
       technique: 'finishLine',
       aquariumIdx: 0,
@@ -108,12 +109,7 @@ describe('finishLine', () => {
 
   it('row: all open cells are needed, so they are water', () => {
     expect(
-      findFirstStep(createPuzzle(ROW_IDXS, { 0: 4 }), 'finishLine', [
-        EMPTY,
-        DRY,
-        EMPTY,
-        EMPTY,
-      ]),
+      findFirstStep(createPuzzle(ROW_IDXS, { 0: 4 }), 'finishLine', { 1: DRY }),
     ).toEqual({
       technique: 'finishLine',
       aquariumIdx: 0,
@@ -125,12 +121,11 @@ describe('finishLine', () => {
 
   it('column: X only above the water that is already there', () => {
     expect(
-      findFirstStep(createPuzzle(COLUMN_IDXS, { 6: 2 }), 'finishLine', [
-        DRY,
-        { waterRowCount: 0, dryRowCount: 2 },
-        { waterRowCount: 2, dryRowCount: 0 },
-        EMPTY,
-      ]),
+      findFirstStep(createPuzzle(COLUMN_IDXS, { 6: 2 }), 'finishLine', {
+        0: DRY,
+        1: DRY,
+        2: { minLevel: 2, maxLevel: 3 },
+      }),
     ).toEqual({
       technique: 'finishLine',
       aquariumIdx: 2,
@@ -205,7 +200,7 @@ const UNEVEN_IDXS = parseAquariumIdxs(`
 `);
 
 describe('combinations', () => {
-  const MARKS = [EMPTY, EMPTY, EMPTY, DRY, EMPTY];
+  const MARKS = { 3: DRY };
 
   it('finds a part that no exact combination uses', () => {
     // Parts 1, 2 and 2 are open. A total of 2 is one of the 2s, never the 1.
@@ -279,6 +274,20 @@ describe('whatIf', () => {
   });
 });
 
+describe('getLevelRanges', () => {
+  it('gives the levels that agree with the marks', () => {
+    // Aquarium c (index 2) is rows 4 to 6 of the left half.
+    const cellMarks = createEmptyCellMarks(6).with(18, 'dry').with(31, 'water');
+    const ranges = getLevelRanges(
+      createPuzzleGeometry(createPuzzle(PAIR_IDXS, {})),
+      cellMarks,
+    );
+
+    expect(ranges[2]).toEqual({ minLevel: 1, maxLevel: 2 });
+    expect(ranges[1]).toEqual({ minLevel: 0, maxLevel: 2 });
+  });
+});
+
 describe('applyStep', () => {
   it('changes one range and keeps the input', () => {
     const ranges = [
@@ -307,20 +316,16 @@ describe('solveByLogic', () => {
     clues: [0, 3, 0, 0, 3, 3, 3, 3, 3, 0, 0, 0],
   };
 
-  it('returns marks for every row that solve the board', () => {
+  it('returns the water levels that solve the board', () => {
     const solution = solveByLogic(
       createPuzzleGeometry(PUZZLE),
       TECHNIQUE_ORDER,
     );
 
-    expect(solution).toEqual([
-      { waterRowCount: 1, dryRowCount: 1 },
-      { waterRowCount: 0, dryRowCount: 2 },
-      { waterRowCount: 2, dryRowCount: 2 },
-      { waterRowCount: 0, dryRowCount: 4 },
-    ]);
-    expect(isBoardSolved(PUZZLE, solution ?? [])).toBe(true);
-    expect(getAquariums(PUZZLE)).toHaveLength(4);
+    expect(solution).toEqual([1, 0, 2, 0]);
+    expect(
+      isBoardSolved(PUZZLE, createLevelMarks(PUZZLE, solution ?? [])),
+    ).toBe(true);
   });
 
   it('returns null when the clues contradict each other', () => {

@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ChevronLeftIcon, LightbulbIcon, PlusIcon } from './components/icons';
 import { SolvedDialog } from './components/SolvedDialog';
-import { TapModeSwitch } from './components/TapModeSwitch';
 import { AquariumBoard } from './components/AquariumBoard';
 import {
   LEVEL_LABELS,
@@ -108,11 +107,6 @@ export function AquariumScreen({
         <AquariumBoard game={game} dispatch={dispatch} />
       </div>
       <div className="aquarium-bottom-area">
-        <TapModeSwitch
-          tapMode={game.tapMode}
-          isLocked={game.solved}
-          dispatch={dispatch}
-        />
         <button
           type="button"
           className="aquarium-round-button"

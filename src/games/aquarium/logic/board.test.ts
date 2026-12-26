@@ -5,6 +5,7 @@ import {
   getColIdx,
   getLineIdxs,
   getNeighborIdxs,
+  getPathIdxs,
   getRowIdx,
   isSize,
   type Size,
@@ -45,6 +46,18 @@ describe('getNeighborIdxs', () => {
     [35, [29, 34]],
   ])('gives the cells next to cell %i on 6x6', (cellIdx, neighborIdxs) => {
     expect(getNeighborIdxs(cellIdx, 6)).toEqual(neighborIdxs);
+  });
+});
+
+describe('getPathIdxs', () => {
+  it.each([
+    ['one cell', 7, 7, [7]],
+    ['a row', 6, 9, [6, 7, 8, 9]],
+    ['a row, backward', 9, 6, [9, 8, 7, 6]],
+    ['a column', 1, 19, [1, 7, 13, 19]],
+    ['a diagonal', 0, 14, [0, 7, 14]],
+  ])('gives the cells of %s', (_, startIdx, endIdx, pathIdxs) => {
+    expect(getPathIdxs(startIdx, endIdx, 6)).toEqual(pathIdxs);
   });
 });
 

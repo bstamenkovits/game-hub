@@ -38,3 +38,34 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | 13   | Home page icon and entry         | In review |                                                                                                                                                  |
 | 14   | Docs                             | In review |                                                                                                                                                  |
 | 15   | Final checks                     | In review | `npm run check` and `npm run build` pass. The 12x12 game on an iPhone needs the user.                                                            |
+
+# Implementation status: Aquarium
+
+Plan: `plan-aquarium.md`. Status values: Pending, In review (implemented, waiting for approval), Complete (approved).
+
+| Step | Title                               | Status    | Notes                                                                                       |
+| ---- | ----------------------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| 1    | RNG and board model                 | In review |                                                                                             |
+| 2    | Aquariums, marks and tap rule       | In review |                                                                                             |
+| 3    | Clue status and solved check        | In review |                                                                                             |
+| 4    | Solution counter                    | In review |                                                                                             |
+| 5    | Logic solver                        | In review | No column test for `combinations`: in a column, `lineLimit` always finds these steps first. |
+| 6    | Generator                           | In review | 60 seeds per size and level: no fallback, at most 35 ms and 1169 attempts (both 6x6 Hard).  |
+| 7    | Hints                               | In review |                                                                                             |
+| 8    | Reducer                             | In review |                                                                                             |
+| 9    | Save format                         | In review | `getNeighborIdxs` moved from `generate.ts` to `board.ts` for the connection check.          |
+| 10   | Storage and effects hook            | In review |                                                                                             |
+| 11   | Picker, dialogs, icons, mode switch | In review |                                                                                             |
+| 12   | Board, cell and clue components     | In review |                                                                                             |
+| 13   | Screen and styles                   | In review |                                                                                             |
+| 14   | Screen integration tests            | In review |                                                                                             |
+| 15   | Registry, route and icon            | In review |                                                                                             |
+| 16   | Reference docs                      | In review |                                                                                             |
+| 17   | Viewport check                      | In review | Checked in headless Chromium at 390x844, both themes. Open: check on a real iPhone.         |
+
+## Change requests
+
+| Change                                                           | Status    | Notes                                                                                                                               |
+| ---------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Single-cell taps (cross, water, empty), no wave, small red cross | In review | Not committed. Replaces the tap mode, the wave and the X style in the plan. Save version 2. New: conflict marks and settling hints. |
+| Drag to fill several cells                                       | In review | Not committed. The first cell sets the mark. Only cells with the same mark change.                                                  |

@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import type { CellMark } from './aquariums';
+import type { CellMarks } from './aquariums';
 import type { Puzzle } from './board';
-import { countLineWater, getClueStatus, isBoardSolved } from './checks';
+import {
+  countLineWater,
+  findConflictIdxs,
+  getClueStatus,
+  isBoardSolved,
+} from './checks';
 
-/** `w` = water, `x` = X, `.` = empty. */
-function parseCellMarks(text: string): readonly (CellMark | null)[] {
-  return text.split('').map((char) => {
-    if (char === 'w') return 'water';
-    return char === 'x' ? 'dry' : null;
-  });
+/** `w` = water, `x` = cross, `.` = empty. Whitespace is ignored. */
+function parseCellMarks(text: string): CellMarks {
+  return text
+    .replace(/\s/g, '')
+    .split('')
+    .map((char) => {
+      if (char === 'w') return 'water';
+      return char === 'x' ? 'dry' : null;
+    });
 }
 
 const LINE = [0, 1, 2, 3, 4, 5];
@@ -39,40 +47,92 @@ describe('getClueStatus', () => {
   });
 });
 
-describe('isBoardSolved', () => {
-  /** Aquarium 0 is the left half, aquarium 1 the right half. */
-  const PUZZLE: Puzzle = {
-    size: 6,
-    aquariumIdxs: Array.from({ length: 36 }, (_, cellIdx) =>
-      cellIdx % 6 < 3 ? 0 : 1,
-    ),
-    clues: [0, 0, 0, 3, 3, 6, 3, 3, 3, 1, 1, 1],
-  };
+/** Aquarium 0 is a U: columns 1 and 6, joined in row 6. Aquarium 1 is the rest. */
+const U_PUZZLE: Puzzle = {
+  size: 6,
+  aquariumIdxs: Array.from({ length: 36 }, (_, cellIdx) =>
+    cellIdx >= 30 || cellIdx % 6 === 0 || cellIdx % 6 === 5 ? 0 : 1,
+  ),
+  clues: [0, 0, 0, 0, 2, 6, 2, 1, 1, 1, 1, 2],
+};
 
-  it('is true when all clues match, without any X', () => {
-    expect(
-      isBoardSolved(PUZZLE, [
-        { waterRowCount: 3, dryRowCount: 0 },
-        { waterRowCount: 1, dryRowCount: 0 },
-      ]),
-    ).toBe(true);
+describe('findConflictIdxs', () => {
+  it('finds crosses in the water row and below it, also in the other arm', () => {
+    const cellMarks = parseCellMarks(`
+      x.....
+      ......
+      w....x
+      x.....
+      ......
+      ..x...
+    `);
+
+    expect(findConflictIdxs(U_PUZZLE, cellMarks)).toEqual([17, 18, 32]);
   });
 
-  it('is false when only the row clues match', () => {
+  it('ignores empty cells and crosses above the water', () => {
+    const cellMarks = parseCellMarks(`
+      x....x
+      ......
+      w.....
+      ......
+      ......
+      ......
+    `);
+
+    expect(findConflictIdxs(U_PUZZLE, cellMarks)).toEqual([]);
+  });
+
+  it('ignores crosses of another aquarium', () => {
+    const cellMarks = parseCellMarks(`
+      w.....
+      .xxxx.
+      ......
+      ......
+      ......
+      ......
+    `);
+
+    expect(findConflictIdxs(U_PUZZLE, cellMarks)).toEqual([]);
+  });
+});
+
+describe('isBoardSolved', () => {
+  const SOLVED_TEXT = `
+    ......
+    ......
+    ......
+    ......
+    w....w
+    wwwwww
+  `;
+
+  it('is true when all clues match, without any cross', () => {
+    expect(isBoardSolved(U_PUZZLE, parseCellMarks(SOLVED_TEXT))).toBe(true);
+  });
+
+  it('is false when a clue does not match', () => {
     expect(
-      isBoardSolved(PUZZLE, [
-        { waterRowCount: 1, dryRowCount: 5 },
-        { waterRowCount: 3, dryRowCount: 3 },
-      ]),
+      isBoardSolved(U_PUZZLE, parseCellMarks('.'.repeat(30) + 'wwwwww')),
     ).toBe(false);
+  });
+
+  it('is false when the clues match but the water is not settled', () => {
+    // Row 5 has water in column 2 (aquarium 1), and column 1 has water only in row 6.
+    const puzzle = { ...U_PUZZLE, clues: [0, 0, 0, 0, 1, 6, 1, 2, 1, 1, 1, 1] };
+    const cellMarks = parseCellMarks(`
+      ......
+      ......
+      ......
+      ......
+      .w....
+      wwwwww
+    `);
+
+    expect(isBoardSolved(puzzle, cellMarks)).toBe(false);
   });
 
   it('is false for an empty board', () => {
-    expect(
-      isBoardSolved(PUZZLE, [
-        { waterRowCount: 0, dryRowCount: 0 },
-        { waterRowCount: 0, dryRowCount: 0 },
-      ]),
-    ).toBe(false);
+    expect(isBoardSolved(U_PUZZLE, parseCellMarks('.'.repeat(36)))).toBe(false);
   });
 });

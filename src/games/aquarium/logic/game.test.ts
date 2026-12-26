@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyMarks, type AquariumMark } from './aquariums';
+import { createEmptyCellMarks, type CellMarks } from './aquariums';
 import type { Puzzle } from './board';
 import {
   DEFAULT_LEVEL,
@@ -23,17 +23,15 @@ const PUZZLE: Puzzle = {
   clues: [0, 0, 0, 6, 6, 6, 3, 3, 3, 3, 3, 3],
 };
 
-const EMPTY: AquariumMark = { waterRowCount: 0, dryRowCount: 0 };
-const EMPTY_MARKS = createEmptyMarks(3);
-const SOLVED_MARKS: readonly AquariumMark[] = [
-  EMPTY,
-  { waterRowCount: 1, dryRowCount: 0 },
-  { waterRowCount: 2, dryRowCount: 0 },
-];
+const EMPTY_MARKS = createEmptyCellMarks(6);
+/** Rows 4, 5 and 6 are water. */
+const SOLVED_MARKS: CellMarks = EMPTY_MARKS.map((_, cellIdx) =>
+  cellIdx >= 18 ? 'water' : null,
+);
 
-/** Cells of aquarium 1: a cell in its upper and in its lower row. */
-const UPPER_IDX = 12;
-const LOWER_IDX = 18;
+const CELL_IDX = 12;
+/** A cell with water in the solution. */
+const WATER_IDX = 18;
 
 /** Freezes the state deeply, so any mutation in the reducer throws. */
 function freezeDeep<T>(value: T): T {
@@ -52,8 +50,8 @@ function createGameState(overrides: Partial<GameState> = {}): AquariumState {
     game: {
       level: 'easy',
       puzzle: PUZZLE,
-      marks: EMPTY_MARKS,
-      tapMode: 'water',
+      cellMarks: EMPTY_MARKS,
+      stroke: null,
       solved: false,
       confirmOpen: false,
       solvedDialogOpen: false,
@@ -112,8 +110,8 @@ describe('picker', () => {
     expect(game).toEqual({
       level: 'medium',
       puzzle: generatePuzzle(8, 'medium', 42).puzzle,
-      marks: createEmptyMarks(new Set(game.puzzle.aquariumIdxs).size),
-      tapMode: 'water',
+      cellMarks: createEmptyCellMarks(8),
+      stroke: null,
       solved: false,
       confirmOpen: false,
       solvedDialogOpen: false,
@@ -124,7 +122,6 @@ describe('picker', () => {
   it('ignores game actions', () => {
     for (const action of [
       { type: 'tapCell', cellIdx: 0 },
-      { type: 'pickTapMode', tapMode: 'dry' },
       { type: 'requestHint' },
     ] as const) {
       expect(reduceAquarium(picker, action)).toBe(picker);
@@ -138,64 +135,20 @@ describe('createGame', () => {
   });
 });
 
-describe('pickTapMode', () => {
-  it('changes the mode and keeps the hint and the marks', () => {
-    const state = createGameState({
-      hint: { kind: 'unavailable', text: NO_HINT_TEXT },
-    });
-    const game = getGame(
-      reduceAquarium(state, { type: 'pickTapMode', tapMode: 'dry' }),
-    );
-
-    expect(game).toEqual({ ...getGame(state), tapMode: 'dry' });
-  });
-
-  it('does nothing for the current mode', () => {
-    const state = createGameState();
-
-    expect(
-      reduceAquarium(state, { type: 'pickTapMode', tapMode: 'water' }),
-    ).toBe(state);
-  });
-
-  it('does nothing after a win', () => {
-    const state = createGameState({ marks: SOLVED_MARKS, solved: true });
-
-    expect(reduceAquarium(state, { type: 'pickTapMode', tapMode: 'dry' })).toBe(
-      state,
-    );
-  });
-});
-
 describe('tapCell', () => {
-  it('places and removes water in one aquarium', () => {
-    const tap: AquariumAction = { type: 'tapCell', cellIdx: UPPER_IDX };
-    const waterState = reduceAquarium(createGameState(), tap);
-
-    expect(getGame(waterState).marks).toEqual([
-      EMPTY,
-      { waterRowCount: 2, dryRowCount: 0 },
-      EMPTY,
-    ]);
-    expect(getGame(reduceAquarium(waterState, tap)).marks).toEqual([
-      EMPTY,
-      { waterRowCount: 1, dryRowCount: 0 },
-      EMPTY,
-    ]);
-  });
-
-  it('places X in X mode, without water', () => {
-    const game = getGame(
-      reduceAquarium(createGameState({ tapMode: 'dry' }), {
-        type: 'tapCell',
-        cellIdx: UPPER_IDX,
-      }),
+  it('cycles empty → cross → water → empty and changes no other cell', () => {
+    const tap: AquariumAction = { type: 'tapCell', cellIdx: CELL_IDX };
+    const states = [1, 2, 3].map((count) =>
+      applyActions(
+        createGameState(),
+        new Array<AquariumAction>(count).fill(tap),
+      ),
     );
 
-    expect(game.marks).toEqual([
-      EMPTY,
-      { waterRowCount: 0, dryRowCount: 1 },
-      EMPTY,
+    expect(states.map((state) => getGame(state).cellMarks)).toEqual([
+      EMPTY_MARKS.with(CELL_IDX, 'dry'),
+      EMPTY_MARKS.with(CELL_IDX, 'water'),
+      EMPTY_MARKS,
     ]);
   });
 
@@ -205,21 +158,25 @@ describe('tapCell', () => {
     expect(reduceAquarium(state, { type: 'tapCell', cellIdx })).toBe(state);
   });
 
-  it('solves the game when all clues match, without any X', () => {
-    const state = createGameState({ marks: SOLVED_MARKS.with(1, EMPTY) });
+  it('solves the game when all clues match, without any cross', () => {
+    const state = createGameState({
+      cellMarks: SOLVED_MARKS.with(WATER_IDX, 'dry'),
+    });
     const game = getGame(
-      reduceAquarium(state, { type: 'tapCell', cellIdx: LOWER_IDX }),
+      reduceAquarium(state, { type: 'tapCell', cellIdx: WATER_IDX }),
     );
 
-    expect(game.marks).toEqual(SOLVED_MARKS);
+    expect(game.cellMarks).toEqual(SOLVED_MARKS);
     expect(game.solved).toBe(true);
     expect(game.solvedDialogOpen).toBe(true);
   });
 
-  it('does not solve the game with too much water', () => {
-    const state = createGameState({ marks: SOLVED_MARKS.with(1, EMPTY) });
+  it('does not solve the game with water in a wrong cell', () => {
+    const state = createGameState({
+      cellMarks: SOLVED_MARKS.with(WATER_IDX, null).with(CELL_IDX, 'dry'),
+    });
     const game = getGame(
-      reduceAquarium(state, { type: 'tapCell', cellIdx: UPPER_IDX }),
+      reduceAquarium(state, { type: 'tapCell', cellIdx: CELL_IDX }),
     );
 
     expect(game.solved).toBe(false);
@@ -227,15 +184,135 @@ describe('tapCell', () => {
   });
 
   it('is locked after a win', () => {
-    const state = createGameState({ marks: SOLVED_MARKS, solved: true });
+    const state = createGameState({ cellMarks: SOLVED_MARKS, solved: true });
 
     expect(reduceAquarium(state, { type: 'tapCell', cellIdx: 0 })).toBe(state);
   });
 });
 
+describe('drag', () => {
+  /** A press on the first cell, then a move to each other cell. */
+  function dragOver(cellIdxs: readonly number[]): readonly AquariumAction[] {
+    return cellIdxs.map((cellIdx, i) => ({
+      type: i === 0 ? 'startStroke' : 'extendStroke',
+      cellIdx,
+    }));
+  }
+
+  function getMarksAfterDrag(
+    cellMarks: CellMarks,
+    cellIdxs: readonly number[],
+  ): CellMarks {
+    return getGame(
+      applyActions(createGameState({ cellMarks }), dragOver(cellIdxs)),
+    ).cellMarks;
+  }
+
+  it('from an empty cell places crosses and keeps other marks', () => {
+    const cellMarks = EMPTY_MARKS.with(1, 'water').with(2, 'dry');
+
+    expect(getMarksAfterDrag(cellMarks, [0, 1, 2, 3])).toEqual(
+      cellMarks.with(0, 'dry').with(3, 'dry'),
+    );
+  });
+
+  it('from a cross places water on crosses only', () => {
+    const cellMarks = EMPTY_MARKS.with(0, 'dry').with(2, 'dry');
+
+    expect(getMarksAfterDrag(cellMarks, [0, 1, 2])).toEqual(
+      EMPTY_MARKS.with(0, 'water').with(2, 'water'),
+    );
+  });
+
+  it('from water erases water only', () => {
+    const cellMarks = EMPTY_MARKS.with(0, 'water')
+      .with(1, 'dry')
+      .with(2, 'water');
+
+    expect(getMarksAfterDrag(cellMarks, [0, 1, 2])).toEqual(
+      EMPTY_MARKS.with(1, 'dry'),
+    );
+  });
+
+  it('changes a cell only once when the drag goes back', () => {
+    expect(getMarksAfterDrag(EMPTY_MARKS, [0, 1, 0, 1])).toEqual(
+      EMPTY_MARKS.with(0, 'dry').with(1, 'dry'),
+    );
+  });
+
+  it('fills the cells that a fast drag skips', () => {
+    expect(getMarksAfterDrag(EMPTY_MARKS, [0, 3])).toEqual(
+      EMPTY_MARKS.map((_, cellIdx) => (cellIdx <= 3 ? 'dry' : null)),
+    );
+  });
+
+  it('a press without a move changes nothing until the click', () => {
+    const pressed = applyActions(createGameState(), [
+      { type: 'startStroke', cellIdx: CELL_IDX },
+      { type: 'extendStroke', cellIdx: CELL_IDX },
+      { type: 'endStroke' },
+    ]);
+    expect(getGame(pressed).cellMarks).toEqual(EMPTY_MARKS);
+
+    expect(
+      getGame(reduceAquarium(pressed, { type: 'tapCell', cellIdx: CELL_IDX }))
+        .cellMarks,
+    ).toEqual(EMPTY_MARKS.with(CELL_IDX, 'dry'));
+  });
+
+  it('ignores the click after a drag, but not the next tap', () => {
+    const tap: AquariumAction = { type: 'tapCell', cellIdx: 0 };
+    const dragged = applyActions(createGameState(), [
+      ...dragOver([0, 1]),
+      { type: 'endStroke' },
+      tap,
+    ]);
+    expect(getGame(dragged).cellMarks[0]).toBe('dry');
+
+    const tapped = applyActions(dragged, [
+      { type: 'startStroke', cellIdx: 0 },
+      { type: 'endStroke' },
+      tap,
+    ]);
+    expect(getGame(tapped).cellMarks[0]).toBe('water');
+  });
+
+  it('ignores a move without a press or after the release', () => {
+    const state = createGameState();
+    const move: AquariumAction = { type: 'extendStroke', cellIdx: 3 };
+    expect(reduceAquarium(state, move)).toBe(state);
+    expect(reduceAquarium(state, { type: 'endStroke' })).toBe(state);
+
+    const released = applyActions(state, [
+      { type: 'startStroke', cellIdx: 0 },
+      { type: 'endStroke' },
+    ]);
+    expect(reduceAquarium(released, move)).toBe(released);
+  });
+
+  it('clears the hint and can solve the game', () => {
+    const state = createGameState({
+      cellMarks: SOLVED_MARKS.with(18, 'dry').with(19, 'dry'),
+      hint: { kind: 'unavailable', text: NO_HINT_TEXT },
+    });
+    const solvedState = applyActions(state, dragOver([18, 19]));
+
+    expect(getGame(solvedState)).toMatchObject({
+      cellMarks: SOLVED_MARKS,
+      solved: true,
+      solvedDialogOpen: true,
+      hint: null,
+    });
+    // The rest of the drag does not change the solved board.
+    expect(
+      reduceAquarium(solvedState, { type: 'extendStroke', cellIdx: 0 }),
+    ).toBe(solvedState);
+  });
+});
+
 describe('solved dialog', () => {
   const solvedState = createGameState({
-    marks: SOLVED_MARKS,
+    cellMarks: SOLVED_MARKS,
     solved: true,
     solvedDialogOpen: true,
   });
@@ -247,7 +324,7 @@ describe('solved dialog', () => {
 
     expect(game.solvedDialogOpen).toBe(false);
     expect(game.solved).toBe(true);
-    expect(game.marks).toEqual(SOLVED_MARKS);
+    expect(game.cellMarks).toEqual(SOLVED_MARKS);
   });
 
   it('close without an open dialog does nothing', () => {
@@ -267,8 +344,7 @@ describe('solved dialog', () => {
 
 describe('new game', () => {
   it('goes to the picker with the current size and level without input', () => {
-    // A mode change is not player input.
-    const state = createGameState({ level: 'hard', tapMode: 'dry' });
+    const state = createGameState({ level: 'hard' });
 
     expect(reduceAquarium(state, { type: 'requestNewGame' })).toEqual({
       screen: 'picker',
@@ -277,16 +353,18 @@ describe('new game', () => {
     });
   });
 
-  it.each([
-    ['water', { waterRowCount: 1, dryRowCount: 0 }],
-    ['X', { waterRowCount: 0, dryRowCount: 1 }],
-  ])('opens the dialog when the board has %s', (_, mark) => {
-    const state = createGameState({ marks: EMPTY_MARKS.with(0, mark) });
+  it.each(['water', 'dry'] as const)(
+    'opens the dialog with a %s mark',
+    (mark) => {
+      const state = createGameState({
+        cellMarks: EMPTY_MARKS.with(CELL_IDX, mark),
+      });
 
-    expect(
-      getGame(reduceAquarium(state, { type: 'requestNewGame' })).confirmOpen,
-    ).toBe(true);
-  });
+      expect(
+        getGame(reduceAquarium(state, { type: 'requestNewGame' })).confirmOpen,
+      ).toBe(true);
+    },
+  );
 
   it('confirm goes to the picker', () => {
     const state = createGameState({ confirmOpen: true });
@@ -329,14 +407,14 @@ describe('requestHint', () => {
       reduceAquarium(createGameState(), { type: 'requestHint' }),
     );
 
-    expect(game.hint).toEqual(getHint(PUZZLE, EMPTY_MARKS, SOLVED_MARKS));
+    expect(game.hint).toEqual(getHint(PUZZLE, EMPTY_MARKS, [0, 1, 2]));
     expect(game.hint?.kind).toBe('deduction');
-    expect(game.marks).toBe(EMPTY_MARKS);
+    expect(game.cellMarks).toBe(EMPTY_MARKS);
   });
 
   it('reports a wrong mark', () => {
     const state = createGameState({
-      marks: EMPTY_MARKS.with(0, { waterRowCount: 1, dryRowCount: 0 }),
+      cellMarks: EMPTY_MARKS.with(0, 'water'),
     });
 
     expect(
@@ -355,7 +433,7 @@ describe('requestHint', () => {
   });
 
   it('does nothing on a solved game', () => {
-    const state = createGameState({ marks: SOLVED_MARKS, solved: true });
+    const state = createGameState({ cellMarks: SOLVED_MARKS, solved: true });
 
     expect(reduceAquarium(state, { type: 'requestHint' })).toBe(state);
   });
@@ -363,7 +441,7 @@ describe('requestHint', () => {
   it('a tap clears the hint', () => {
     const state = applyActions(createGameState(), [
       { type: 'requestHint' },
-      { type: 'tapCell', cellIdx: UPPER_IDX },
+      { type: 'tapCell', cellIdx: CELL_IDX },
     ]);
 
     expect(getGame(state).hint).toBeNull();
