@@ -99,3 +99,20 @@ Generation time in milliseconds, measured with Node.js on the development Mac (s
 | 12×12 | 2     | Hard   | 519    | 1,910 | 3,129   |
 
 The exact solver confirmed one solution for each of these 1,800 puzzles.
+
+## Hints
+
+`getHint(puzzle, board, solution)` in `hint.ts` returns one hint. A hint never changes the board.
+
+It checks these cases in order and returns the first match:
+
+1. A star that is not in the solution: "This star is wrong."
+2. A mark on a star of the solution: "This × is wrong."
+3. The simplest logic step. It names one or more cells that are stars or cannot hold a star, and the cells that prove it.
+4. The first missing star of the solution: "No simple step found. This cell must be a star."
+
+If the logic solver cannot solve the puzzle, the text is "No hint available." This occurs only for a changed save.
+
+The techniques `starNeighbors` and `unitFull` never show as a hint. `getHint` applies them to an internal copy of the board and shows the next step after them. A player who does not use marks also gets useful hints.
+
+Rows and columns have numbers in the text, from 1. Regions have no numbers on the board, so the text says "the highlighted region".
