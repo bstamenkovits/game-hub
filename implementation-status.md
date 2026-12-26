@@ -37,4 +37,4 @@ Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
 | 12   | Drag input                       | In review | The iPhone check needs the user.                                                                                                                 |
 | 13   | Home page icon and entry         | In review |                                                                                                                                                  |
 | 14   | Docs                             | In review |                                                                                                                                                  |
-| 15   | Final checks                     | Pending   |                                                                                                                                                  |
+| 15   | Final checks                     | In review | `npm run check` and `npm run build` pass. The 12x12 game on an iPhone needs the user.                                                            |
