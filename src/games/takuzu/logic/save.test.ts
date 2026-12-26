@@ -44,7 +44,7 @@ const GAME: GameState = {
   ),
   solved: false,
   confirmOpen: true,
-  hint: null,
+  hint: { kind: 'wrongTile', cellIdx: EMPTY_IDX, text: 'This dot is wrong.' },
 };
 
 function createSaveData(overrides: Record<string, unknown> = {}): unknown {
@@ -52,7 +52,7 @@ function createSaveData(overrides: Record<string, unknown> = {}): unknown {
 }
 
 describe('createSave', () => {
-  it('stores the game fields without solution or dialog', () => {
+  it('stores the game fields without solution, dialog or hint', () => {
     expect(createSave(GAME)).toEqual({
       version: SAVE_VERSION,
       size: 6,
@@ -68,6 +68,7 @@ describe('parseSave', () => {
     expect(parseSave(createSaveData())).toEqual({
       ...GAME,
       confirmOpen: false,
+      hint: null,
     });
   });
 
