@@ -21,6 +21,7 @@ An aquarium can be empty, partly full, or full. Every puzzle has exactly one sol
 | `logic/checks.ts`      | `countLineWater`, `getClueStatus`, `isBoardSolved`.                                                                                         |
 | `logic/solver.ts`      | `countSolutions(puzzle, limit)`.                                                                                                            |
 | `logic/logicSolver.ts` | `Technique`, `TECHNIQUE_ORDER`, `createPuzzleGeometry`, `findStep`, `solveByLogic`, `isSolvableByLogic`. See [Logic solver](#logic-solver). |
+| `logic/generate.ts`    | `Level`, `LEVELS`, `LEVEL_TECHNIQUES`, `MAX_ATTEMPTS`, `generatePuzzle(size, level, rngState)`. See [Generator](#generator).                |
 
 ## Grid model
 
@@ -71,6 +72,35 @@ All other marks stay.
 | Easy   | `finishLine`                                |
 | Medium | Easy techniques and `lineLimit`             |
 | Hard   | Medium techniques, `combinations`, `whatIf` |
+
+Every puzzle is solvable by logic alone. The techniques of its level are sufficient. A Medium or Hard puzzle is not solvable with the techniques of the next-lower level. A Hard puzzle thus needs `combinations` or `whatIf`, or both.
+
+### Generator
+
+`generatePuzzle(size, level, rngState)` works in these steps:
+
+1. Pick random start cells, one per aquarium. The number of start cells comes from the size and the level.
+2. Each free cell joins the aquarium of a random neighbor, until no cell is free.
+3. An aquarium of one cell joins a random neighbor.
+4. Pick a random water level for each aquarium. The clues come from these levels. A puzzle without water is rejected, because it is solved from the start.
+5. Accept the puzzle if the techniques of the level solve it, and the techniques of the next-lower level do not. Else start again from step 1.
+
+After `MAX_ATTEMPTS` (5000) attempts, `generatePuzzle` returns the last puzzle that the techniques of the level solve. If there is none, it throws an error.
+
+Average cells per aquarium (`AVERAGE_AQUARIUM_CELLS`):
+
+| Size | Easy | Medium | Hard |
+| ---- | ---- | ------ | ---- |
+| 6    | 5    | 5      | 3    |
+| 8    | 6    | 5      | 4    |
+| 10   | 7    | 6      | 5    |
+| 12   | 8    | 6      | 5    |
+
+A change of these values changes the number of attempts. Measured with 60 seeds per size and level on a development machine:
+
+- No puzzle is a fallback.
+- The slowest puzzle is a 6x6 Hard: 35 ms and 1169 attempts. The median for 6x6 Hard is 209 attempts.
+- All other sizes and levels need less than 15 ms and at most 217 attempts.
 
 ### Logic solver
 
