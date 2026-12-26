@@ -161,3 +161,18 @@ Rows and columns have numbers in the text, from 1. Regions have no numbers on th
 `startGeneration.ts` starts `generator.worker.ts` with the request and the seed, and returns a function that stops the worker. The page stays responsive during the generation. The service worker caches the worker file, so generation also works offline.
 
 A new version of the app can remove the old worker file while the app is open. Then the generation fails, and the error text tells the player to restart the app.
+
+## Board colors
+
+- `getRegionColorIdxs` in `regionColors.ts` gives one of 6 colors to each region. Regions that share an edge have different colors. Two separate regions can have the same color.
+- The colors are CSS variables in `star-battle.css`, with a dark set and a light set.
+- A 3 px line separates the regions. It is centered on the 1 px grid gap, so it does not move the cell content.
+- A star is a filled circle at 60% of the cell. A mark is a small red × at 28% of the cell.
+
+A cell background shows the first match:
+
+1. Red: the star breaks a rule.
+2. Blue: the cell proves the shown hint.
+3. The region color.
+
+A frame shows the target cells of a hint, with a faded star or × inside.
