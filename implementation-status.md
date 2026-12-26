@@ -16,3 +16,25 @@ Status values: Pending, In review (implemented, waits for approval), Complete (a
 | 8    | Region colors, board, components | In review |                                                                                                                                                                                                                            |
 | 9    | Screen, effects, and drag input  | In review | The game header shows the size, star count, and level, without "Star Battle", so that it fits on a 320 px screen. Checked in headless Chrome with touch events. The iPhone test and the color review by the user are open. |
 | 10   | Registration and docs            | In review | Offline generation works in headless Chrome with the built app. The iPhone PWA test after the deploy is open.                                                                                                              |
+
+# Implementation status: Tents and Trees
+
+Plan: [plan-tents-and-trees.md](plan-tents-and-trees.md)
+
+| Step | Description                      | Status    | Notes                                |
+| ---- | -------------------------------- | --------- | ------------------------------------ |
+| 1    | Board model and RNG              | In review | Also adds the plan and review files. |
+| 2    | Live checks                      | Pending   |                                      |
+| 3    | `countSolutions`                 | Pending   |                                      |
+| 4    | Logic solver                     | Pending   |                                      |
+| 5    | Generator                        | Pending   |                                      |
+| 6    | Hints                            | Pending   |                                      |
+| 7    | Game state and reducer           | Pending   |                                      |
+| 8    | Save, settings, storage          | Pending   |                                      |
+| 9    | Effects hook and components      | Pending   |                                      |
+| 10   | Styles                           | Pending   |                                      |
+| 11   | Screen, integration tests, route | Pending   |                                      |
+| 12   | Drag input                       | Pending   |                                      |
+| 13   | Home page icon and entry         | Pending   |                                      |
+| 14   | Docs                             | Pending   |                                      |
+| 15   | Final checks                     | Pending   |                                      |
