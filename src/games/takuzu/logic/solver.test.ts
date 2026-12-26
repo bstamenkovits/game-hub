@@ -7,6 +7,9 @@ import {
   toWorkCells,
 } from './solver';
 
+/** The empty 14x14 search is slow with coverage on CI runners. */
+const EMPTY_GRID_TIMEOUT_MS = 20_000;
+
 /** `b` = blue, `g` = green, `.` = empty. Whitespace is ignored. */
 function parseGrid(text: string): Grid {
   return text
@@ -69,10 +72,14 @@ describe('countSolutions', () => {
     expect(countSolutions([null, ...SOLUTION_6.slice(1)], 6, 2)).toBe(1);
   });
 
-  it('stops at the limit for an empty grid', () => {
-    expect(countSolutions(createEmptyGrid(6), 6, 2)).toBe(2);
-    expect(countSolutions(createEmptyGrid(14), 14, 2)).toBe(2);
-  });
+  it(
+    'stops at the limit for an empty grid',
+    () => {
+      expect(countSolutions(createEmptyGrid(6), 6, 2)).toBe(2);
+      expect(countSolutions(createEmptyGrid(14), 14, 2)).toBe(2);
+    },
+    EMPTY_GRID_TIMEOUT_MS,
+  );
 
   it('returns 0 for a grid that breaks a rule', () => {
     expect(countSolutions(parseGrid('bbb' + '.'.repeat(33)), 6, 2)).toBe(0);

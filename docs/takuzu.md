@@ -81,7 +81,7 @@ All techniques are sound. Thus a filled grid is the only solution.
 | `advancedCount` | A line needs one more X. For each empty cell: if X there forces Y into all other empty cells and that makes three Y in a row, the cell is Y.       |
 | `uniqueLines`   | A line has two empty cells and needs one X and one Y. If one order makes the line equal to a full line of the same direction, use the other order. |
 
-`countSolutions(grid, size, limit)` counts solutions by backtracking. It enforces all three rules. The tests use it to check that each puzzle has exactly one solution.
+`countSolutions(grid, size, limit)` counts solutions by backtracking. It enforces all three rules. The tests use it to check that each puzzle has exactly one solution. The test for an empty 14x14 grid has a 20 s timeout, because it is slow with coverage on CI runners.
 
 The screen makes the seed for a new game with `crypto.getRandomValues`. The `createSeed` prop of `TakuzuScreen` replaces that source. Tests use `createSeed` to get a fixed puzzle.
 
