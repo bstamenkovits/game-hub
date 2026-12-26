@@ -226,8 +226,10 @@
 
 /* Rows and columns come from the board's inline style.
    One rounded square: the 1px gap shows the board background as the grid lines. */
+/* `isolation` keeps the z-index of the region lines inside the board, so dialogs cover them. */
 .star-battle-board {
   display: grid;
+  isolation: isolate;
   gap: 1px;
   overflow: hidden;
   border-radius: 12px;
