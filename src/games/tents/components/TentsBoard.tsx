@@ -1,5 +1,11 @@
-import type { Dispatch } from 'react';
-import { isFreeCell, isTree, type Mark } from '../logic/board';
+import type { Dispatch, PointerEvent } from 'react';
+import {
+  isFreeCell,
+  isTree,
+  type BoardPoint,
+  type Mark,
+  type Size,
+} from '../logic/board';
 import {
   findBlockedTreeIdxs,
   findTentBreakIdxs,
@@ -31,6 +37,25 @@ function getHintTargets(hint: Hint | null): ReadonlyMap<number, Mark | null> {
   }
 }
 
+/** The pointer position in cell units, or null when the cells have no layout. */
+function getBoardPoint(
+  event: PointerEvent<HTMLElement>,
+  size: Size,
+): BoardPoint | null {
+  const rect = event.currentTarget.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) {
+    return null;
+  }
+  return {
+    x: ((event.clientX - rect.left) / rect.width) * size,
+    y: ((event.clientY - rect.top) / rect.height) * size,
+  };
+}
+
+/**
+ * Clues and cells. The cells container handles the drag, because a press on the line between
+ * two cells reaches no cell. On touch, the move events go to the start cell and bubble to it.
+ */
 export function TentsBoard({ game, dispatch }: TentsBoardProps) {
   const { puzzle, values, hint } = game;
   const { size, lineCounts } = puzzle;
@@ -54,6 +79,15 @@ export function TentsBoard({ game, dispatch }: TentsBoardProps) {
       isHintReason={hintStep?.lineIdx === lineIdx}
     />
   ));
+  const handleDrag = (
+    type: 'startDrag' | 'dragTo',
+    event: PointerEvent<HTMLElement>,
+  ) => {
+    const point = event.isPrimary ? getBoardPoint(event, size) : null;
+    if (point !== null) {
+      dispatch({ type, point });
+    }
+  };
   const tracks = `repeat(${String(size)}, 1fr)`;
 
   return (
@@ -82,6 +116,15 @@ export function TentsBoard({ game, dispatch }: TentsBoardProps) {
       <div
         className="tents-cells"
         style={{ gridTemplateColumns: tracks, gridTemplateRows: tracks }}
+        onPointerDown={(event) => {
+          handleDrag('startDrag', event);
+        }}
+        onPointerMove={(event) => {
+          // A mouse also sends move events without a pressed button.
+          if (event.buttons !== 0) {
+            handleDrag('dragTo', event);
+          }
+        }}
       >
         {values.map((value, cellIdx) => (
           <TentsCell

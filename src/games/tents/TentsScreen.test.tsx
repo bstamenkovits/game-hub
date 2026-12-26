@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -521,6 +521,83 @@ describe('TentsScreen: hint', () => {
     await user.click(getCell(TENT_IDX));
 
     expect(getHintButton()).toBeDisabled();
+  });
+});
+
+describe('TentsScreen: drag', () => {
+  /** jsdom has no layout. Each cell of the 6x6 board gets 10 x 10 px. */
+  const CELL_PX = 10;
+
+  function getCellsElement(): HTMLElement {
+    const element = getCell(0).parentElement;
+    if (element === null) throw new Error('Expected the cells container');
+    return element;
+  }
+
+  function getPointer(cellIdx: number) {
+    return {
+      clientX: ((cellIdx % 6) + 0.5) * CELL_PX,
+      clientY: (Math.floor(cellIdx / 6) + 0.5) * CELL_PX,
+      isPrimary: true,
+      buttons: 1,
+    };
+  }
+
+  function getGrassIdxs(): readonly number[] {
+    return (readSavedGame()?.values ?? []).flatMap((value, cellIdx) =>
+      value === 'grass' ? [cellIdx] : [],
+    );
+  }
+
+  /** The cells of the first row without a tree. */
+  const FREE_ROW_IDXS = [0, 1, 2, 3, 4, 5].filter(
+    (cellIdx) => !PUZZLE.treeIdxs.includes(cellIdx),
+  );
+  const [START_IDX = -1] = FREE_ROW_IDXS;
+
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 6 * CELL_PX, 6 * CELL_PX),
+    );
+    writeSaveFor(createEmptyGrid(6));
+    renderScreen();
+  });
+
+  it('marks the crossed cells as grass and leaves the trees', () => {
+    // Touch capture: the move events have the start cell as target.
+    fireEvent.pointerDown(getCell(START_IDX), getPointer(START_IDX));
+    fireEvent.pointerMove(getCell(START_IDX), getPointer(5));
+
+    expect(getGrassIdxs()).toEqual(FREE_ROW_IDXS);
+  });
+
+  it('a tap still cycles the cell', () => {
+    fireEvent.pointerDown(getCell(START_IDX), getPointer(START_IDX));
+    fireEvent.pointerUp(getCell(START_IDX), getPointer(START_IDX));
+    fireEvent.click(getCell(START_IDX));
+
+    expect(getGrassIdxs()).toEqual([START_IDX]);
+  });
+
+  it('ignores a move without a pressed button and a second finger', () => {
+    fireEvent.pointerDown(getCell(START_IDX), getPointer(START_IDX));
+    fireEvent.pointerMove(getCell(START_IDX), { ...getPointer(5), buttons: 0 });
+    fireEvent.pointerMove(getCell(START_IDX), {
+      ...getPointer(5),
+      isPrimary: false,
+    });
+
+    expect(getGrassIdxs()).toEqual([]);
+  });
+
+  it('a press between the cells does not continue the last tap', () => {
+    fireEvent.pointerDown(getCell(START_IDX), getPointer(START_IDX));
+    fireEvent.click(getCell(START_IDX));
+    // The container is the target, as for a press on the line between two cells.
+    fireEvent.pointerDown(getCellsElement(), getPointer(TREE_IDX));
+    fireEvent.pointerMove(getCellsElement(), getPointer(35));
+
+    expect(getGrassIdxs()).toEqual([START_IDX]);
   });
 });
 

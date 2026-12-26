@@ -13,7 +13,7 @@ import { LEVELS, type Level } from './generate';
 
 /**
  * Save formats for `localStorage`.
- * Game save: the dialogs and the hint are not saved. A solved game is never saved.
+ * Game save: the dialogs, the hint and the drag are not saved. A solved game is never saved.
  * Settings: the size and level of the last started game.
  */
 
@@ -149,6 +149,7 @@ export function parseSave(data: unknown): GameState | null {
     confirmOpen: false,
     solvedDialogOpen: false,
     hint: null,
+    drag: null,
   };
 }
 

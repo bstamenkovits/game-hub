@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyGrid, type Cell, type Grid } from './board';
+import {
+  createEmptyGrid,
+  getLineIdxs,
+  type BoardPoint,
+  type Cell,
+  type Grid,
+} from './board';
 import {
   DEFAULT_LEVEL,
   DEFAULT_SIZE,
@@ -90,6 +96,7 @@ describe('picker', () => {
       confirmOpen: false,
       solvedDialogOpen: false,
       hint: null,
+      drag: null,
     });
   });
 
@@ -259,6 +266,228 @@ describe('new game', () => {
 
     expect(reduceTents(state, { type: 'pickSize', size: 8 })).toBe(state);
     expect(reduceTents(state, { type: 'start', seed: 1 })).toBe(state);
+  });
+});
+
+/** The center of a cell, moved by `offsetX` and `offsetY` cells. */
+function getPoint(cellIdx: number, offsetX = 0, offsetY = 0): BoardPoint {
+  return {
+    x: (cellIdx % 6) + 0.5 + offsetX,
+    y: Math.floor(cellIdx / 6) + 0.5 + offsetY,
+  };
+}
+
+function press(cellIdx: number): TentsAction {
+  return { type: 'startDrag', point: getPoint(cellIdx) };
+}
+
+function moveTo(cellIdx: number): TentsAction {
+  return { type: 'dragTo', point: getPoint(cellIdx) };
+}
+
+function moveBy(cellIdx: number, offsetX: number, offsetY = 0): TentsAction {
+  return { type: 'dragTo', point: getPoint(cellIdx, offsetX, offsetY) };
+}
+
+describe('drag', () => {
+  /** One tree at 14, in the third row. The clues are not important here. */
+  const DRAG_PUZZLE = { ...PUZZLE, treeIdxs: [14] };
+  const [ROW_1 = [], , ROW_3 = []] = getLineIdxs(6);
+
+  function createDragState(overrides: Partial<GameState> = {}): TentsState {
+    return createGameState({ puzzle: DRAG_PUZZLE, ...overrides });
+  }
+
+  function getGrassIdxs(state: TentsState): readonly number[] {
+    return getGame(state).values.flatMap((value, cellIdx) =>
+      value === 'grass' ? [cellIdx] : [],
+    );
+  }
+
+  it('a press changes no marks and keeps the hint', () => {
+    const state = createDragState({
+      hint: { kind: 'unavailable', text: NO_HINT_TEXT },
+    });
+    const game = getGame(reduceTents(state, press(0)));
+
+    expect(game.values).toEqual(EMPTY);
+    expect(game.hint).not.toBeNull();
+  });
+
+  it('marks the start cell and each cell it crosses while it moves', () => {
+    const first = applyActions(createDragState(), [press(0), moveTo(1)]);
+    const second = reduceTents(first, moveTo(7));
+
+    expect(getGrassIdxs(first)).toEqual([0, 1]);
+    expect(getGrassIdxs(second)).toEqual([0, 1, 7]);
+  });
+
+  it('skips no cells in a fast drag', () => {
+    const state = applyActions(createDragState(), [press(0), moveTo(5)]);
+
+    expect(getGrassIdxs(state)).toEqual(ROW_1);
+  });
+
+  it('leaves a tree on the path without a mark', () => {
+    const state = applyActions(createDragState(), [press(12), moveTo(17)]);
+
+    expect(getGame(state).values[14]).toBeNull();
+    expect(getGrassIdxs(state)).toEqual(
+      ROW_3.filter((cellIdx) => cellIdx !== 14),
+    );
+  });
+
+  it('does not change a tent on the path', () => {
+    const state = applyActions(
+      createDragState({ values: setCell(EMPTY, 2, 'tent') }),
+      [press(0), moveTo(5)],
+    );
+
+    expect(getGame(state).values[2]).toBe('tent');
+    expect(getGrassIdxs(state)).toEqual([0, 1, 3, 4, 5]);
+  });
+
+  it.each([
+    ['a tree', EMPTY, 14],
+    ['grass', setCell(EMPTY, 0, 'grass'), 0],
+    ['a tent', setCell(EMPTY, 0, 'tent'), 0],
+  ])('changes no marks when it starts on %s', (_, values, startIdx) => {
+    const state = applyActions(createDragState({ values }), [
+      press(startIdx),
+      moveTo(4),
+      moveTo(35),
+    ]);
+
+    expect(getGame(state).values).toEqual(values);
+  });
+
+  it('clears the hint only when a mark changes', () => {
+    const hint = { kind: 'unavailable', text: NO_HINT_TEXT } as const;
+    const values = setCell(EMPTY, 0, 'grass');
+
+    expect(
+      getGame(applyActions(createDragState({ hint }), [press(0), moveTo(1)]))
+        .hint,
+    ).toBeNull();
+    expect(
+      getGame(
+        applyActions(createDragState({ hint, values }), [press(0), moveTo(1)]),
+      ).hint,
+    ).toBe(hint);
+  });
+
+  it('marks the start cell when it goes directly off the board', () => {
+    const state = applyActions(createDragState(), [press(0), moveBy(0, -1)]);
+
+    expect(getGrassIdxs(state)).toEqual([0]);
+  });
+
+  it('starts a new path when it comes back to the board', () => {
+    const state = applyActions(createDragState(), [
+      press(0),
+      moveTo(1),
+      moveBy(1, 0, -2),
+      moveBy(5, 0, -2),
+      moveTo(5),
+      moveTo(11),
+    ]);
+
+    expect(getGrassIdxs(state)).toEqual([0, 1, 5, 11]);
+  });
+
+  it.each([
+    ['empty', null, 'grass'],
+    ['grass', 'grass', 'tent'],
+  ] as const)(
+    'a small movement across the cell edge stays a tap (%s)',
+    (_, before, after) => {
+      // Start 0.1 cell from the right edge. Move 0.2 cell into the next cell.
+      const state = applyActions(
+        createDragState({ values: setCell(EMPTY, 0, before) }),
+        [
+          { type: 'startDrag', point: getPoint(0, 0.4) },
+          moveBy(0, 0.6),
+          { type: 'tapCell', cellIdx: 0 },
+        ],
+      );
+
+      expect(getGame(state).values).toEqual(setCell(EMPTY, 0, after));
+    },
+  );
+
+  it('a long movement inside the start cell stays a tap', () => {
+    const state = applyActions(createDragState(), [
+      { type: 'startDrag', point: getPoint(0, -0.4) },
+      moveBy(0, 0.4),
+      { type: 'tapCell', cellIdx: 0 },
+    ]);
+
+    expect(getGrassIdxs(state)).toEqual([0]);
+  });
+
+  it('ignores the click at the end of a drag, but not the next tap', () => {
+    const dragged = applyActions(createDragState(), [
+      press(0),
+      moveTo(1),
+      moveTo(0),
+      { type: 'tapCell', cellIdx: 0 },
+    ]);
+    const tapped = applyActions(dragged, [
+      press(0),
+      { type: 'tapCell', cellIdx: 0 },
+    ]);
+
+    expect(getGame(dragged).values[0]).toBe('grass');
+    expect(getGame(tapped).values[0]).toBe('tent');
+  });
+
+  it('a new press replaces the old drag', () => {
+    const state = applyActions(createDragState(), [
+      press(0),
+      { type: 'tapCell', cellIdx: 0 },
+      press(35),
+      moveTo(34),
+    ]);
+
+    expect(getGrassIdxs(state)).toEqual([0, 34, 35]);
+  });
+
+  it('a press outside the board removes the old drag', () => {
+    const state = applyActions(createDragState(), [
+      press(0),
+      { type: 'startDrag', point: { x: -1, y: 0 } },
+      moveTo(3),
+    ]);
+
+    expect(getGame(state).drag).toBeNull();
+    expect(getGrassIdxs(state)).toEqual([]);
+  });
+
+  it('does nothing without a press', () => {
+    const state = createDragState();
+
+    expect(reduceTents(state, moveTo(3))).toBe(state);
+    expect(
+      reduceTents(state, { type: 'startDrag', point: { x: 9, y: 9 } }),
+    ).toBe(state);
+  });
+
+  it('returns the same state inside the same cell', () => {
+    const state = applyActions(createDragState(), [press(0), moveTo(1)]);
+
+    expect(reduceTents(state, moveBy(1, 0.2))).toBe(state);
+  });
+
+  it('does nothing on a solved board', () => {
+    const pressed = getGame(reduceTents(createGameState(), press(GRASS_IDX)));
+    const state = createGameState({
+      values: SOLVED_TENTS,
+      solved: true,
+      drag: pressed.drag,
+    });
+
+    expect(reduceTents(state, press(0))).toBe(state);
+    expect(reduceTents(state, moveTo(35))).toBe(state);
   });
 });
 

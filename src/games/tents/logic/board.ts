@@ -159,3 +159,56 @@ export function getTouchingIdxs(
 ): readonly number[] {
   return getGeometry(size).touchingIdxs[cellIdx] ?? [];
 }
+
+/** Position on the cells of the board, in cell units. Can be outside 0 to `size`. */
+export interface BoardPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The cell at `point`, or null outside the board. */
+export function getCellIdxAtPoint(
+  point: BoardPoint,
+  size: Size,
+): number | null {
+  const rowIdx = Math.floor(point.y);
+  const colIdx = Math.floor(point.x);
+  const isOnBoard =
+    rowIdx >= 0 && rowIdx < size && colIdx >= 0 && colIdx < size;
+  return isOnBoard ? rowIdx * size + colIdx : null;
+}
+
+/**
+ * The cells on a straight line between two cells, both ends included (Bresenham).
+ * Each cell touches the next one, so a fast drag skips no cells.
+ */
+export function getCellIdxsOnPath(
+  fromIdx: number,
+  toIdx: number,
+  size: Size,
+): readonly number[] {
+  const toRowIdx = getRowIdx(toIdx, size);
+  const toColIdx = getColIdx(toIdx, size);
+  let rowIdx = getRowIdx(fromIdx, size);
+  let colIdx = getColIdx(fromIdx, size);
+  const rowDistance = Math.abs(toRowIdx - rowIdx);
+  const colDistance = Math.abs(toColIdx - colIdx);
+  const rowStep = Math.sign(toRowIdx - rowIdx);
+  const colStep = Math.sign(toColIdx - colIdx);
+  let error = colDistance - rowDistance;
+
+  const cellIdxs = [fromIdx];
+  while (rowIdx !== toRowIdx || colIdx !== toColIdx) {
+    const doubleError = 2 * error;
+    if (doubleError > -rowDistance) {
+      error -= rowDistance;
+      colIdx += colStep;
+    }
+    if (doubleError < colDistance) {
+      error += colDistance;
+      rowIdx += rowStep;
+    }
+    cellIdxs.push(rowIdx * size + colIdx);
+  }
+  return cellIdxs;
+}

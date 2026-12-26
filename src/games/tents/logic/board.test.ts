@@ -3,6 +3,8 @@ import {
   SIZES,
   createEmptyGrid,
   getAdjacentIdxs,
+  getCellIdxAtPoint,
+  getCellIdxsOnPath,
   getCellCount,
   getColIdx,
   getLineIdxs,
@@ -103,5 +105,47 @@ describe('isTree and isFreeCell', () => {
   it('is not free outside the board', () => {
     expect(isFreeCell(puzzle, values, -1)).toBe(false);
     expect(isFreeCell(puzzle, values, 36)).toBe(false);
+  });
+});
+
+describe('getCellIdxAtPoint', () => {
+  it.each([
+    ['the top left corner', { x: 0, y: 0 }, 0],
+    ['the end of the first row', { x: 5.99, y: 0.5 }, 5],
+    ['the second row', { x: 0.5, y: 1 }, 6],
+    ['the last cell', { x: 5.5, y: 5.99 }, 35],
+    ['left of the board', { x: -0.01, y: 0.5 }, null],
+    ['right of the board', { x: 6, y: 0.5 }, null],
+    ['above the board', { x: 0.5, y: -1 }, null],
+    ['below the board', { x: 0.5, y: 6 }, null],
+  ])('finds %s', (_, point, expected) => {
+    expect(getCellIdxAtPoint(point, 6)).toBe(expected);
+  });
+});
+
+describe('getCellIdxsOnPath', () => {
+  it.each([
+    ['one cell', 8, 8, [8]],
+    ['a row', 6, 9, [6, 7, 8, 9]],
+    ['a row to the left', 9, 6, [9, 8, 7, 6]],
+    ['a column', 2, 20, [2, 8, 14, 20]],
+    ['a column up', 20, 2, [20, 14, 8, 2]],
+    ['a diagonal', 0, 21, [0, 7, 14, 21]],
+  ])('lists the cells of %s', (_, fromIdx, toIdx, expected) => {
+    expect(getCellIdxsOnPath(fromIdx, toIdx, 6)).toEqual(expected);
+  });
+
+  it('has no gap between any two cells', () => {
+    for (let fromIdx = 0; fromIdx < 36; fromIdx++) {
+      for (let toIdx = 0; toIdx < 36; toIdx++) {
+        const path = getCellIdxsOnPath(fromIdx, toIdx, 6);
+
+        expect(path[0]).toBe(fromIdx);
+        expect(path.at(-1)).toBe(toIdx);
+        path.slice(1).forEach((cellIdx, i) => {
+          expect(getTouchingIdxs(path[i] ?? -1, 6)).toContain(cellIdx);
+        });
+      }
+    }
   });
 });
